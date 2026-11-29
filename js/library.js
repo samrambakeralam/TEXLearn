@@ -2071,92 +2071,303 @@ function initialiseBanner() {
 
     function renderCategories() {
 
-        if (!categoryTrack) {
+    if (!categoryTrack) {
+        return;
+    }
+
+    categoryTrack.innerHTML = "";
+
+    // Create category cards.
+    LIBRARY_CATEGORIES.forEach(function (category) {
+
+        const card = document.createElement("button");
+
+        card.type = "button";
+        card.className = "library-category-card";
+
+        card.setAttribute(
+            "data-category-id",
+            category.id
+        );
+
+        // Restore the selected category visually.
+        if (
+            LIBRARY_STATE.selectedCategory === category.id
+        ) {
+            card.classList.add("is-selected");
+        }
+
+        card.innerHTML = `
+            <span class="library-category-icon">
+                <i data-lucide="${escapeHTML(category.icon)}"></i>
+            </span>
+
+            <span class="library-category-name">
+                ${escapeHTML(category.name)}
+            </span>
+        `;
+
+        categoryTrack.appendChild(card);
+
+    });
+
+    // Handle clicks on original and cloned category cards.
+    if (categoryTrack.dataset.categoryClickBound !== "true") {
+
+        categoryTrack.addEventListener("click", function (event) {
+
+            const card = event.target.closest(
+                ".library-category-card"
+            );
+
+            if (!card || !categoryTrack.contains(card)) {
+                return;
+            }
+
+            const categoryId =
+                card.getAttribute("data-category-id");
+
+            const matchedCategory =
+                LIBRARY_CATEGORIES.find(function (category) {
+                    return category.id === categoryId;
+                });
+
+            if (!matchedCategory) {
+                return;
+            }
+
+            LIBRARY_STATE.selectedCategory =
+                matchedCategory.id;
+
+            renderBookSections();
+
+            // Update active styling across original and cloned cards.
+            categoryTrack
+                .querySelectorAll(".library-category-card")
+                .forEach(function (item) {
+
+                    item.classList.toggle(
+                        "is-selected",
+                        item.getAttribute("data-category-id") ===
+                            matchedCategory.id
+                    );
+
+                });
+
+        });
+
+        categoryTrack.dataset.categoryClickBound = "true";
+    }
+
+    refreshIcons();
+
+}
+
+
+
+function initialiseLibraryCategoryCarousel() {
+
+    const scroller = document.getElementById(
+        "libraryCategoryScroller"
+    );
+
+    const track = categoryTrack;
+
+    const reducedMotionQuery = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+
+    if (
+        !scroller ||
+        !track ||
+        reducedMotionQuery.matches ||
+        track.dataset.carouselInitialized === "true"
+    ) {
+        return;
+    }
+
+    const originalCards = Array.from(
+        track.querySelectorAll(".library-category-card")
+    );
+
+    if (originalCards.length < 2) {
+        return;
+    }
+
+    track.dataset.carouselInitialized = "true";
+
+    // Create duplicate sets for seamless looping.
+    const before = originalCards.map(card => {
+        const clone = card.cloneNode(true);
+        clone.setAttribute("aria-hidden", "true");
+        clone.tabIndex = -1;
+        return clone;
+    });
+
+    const after = originalCards.map(card => {
+        const clone = card.cloneNode(true);
+        clone.setAttribute("aria-hidden", "true");
+        clone.tabIndex = -1;
+        return clone;
+    });
+
+    before.reverse().forEach(card => {
+        track.prepend(card);
+    });
+
+    after.forEach(card => {
+        track.append(card);
+    });
+
+    let loopWidth = 0;
+    let rafId = null;
+    let lastTime = 0;
+    let resumeTimer = null;
+    let paused = false;
+
+    const speed = 30;
+
+    function measureLoop() {
+
+        const middleFirst = originalCards[0];
+        const afterFirst = after[0];
+
+        loopWidth =
+            afterFirst.getBoundingClientRect().left -
+            middleFirst.getBoundingClientRect().left;
+
+        if (loopWidth > 0) {
+            scroller.scrollLeft = loopWidth;
+        }
+    }
+
+    function normalizePosition() {
+
+        if (!loopWidth) {
             return;
         }
 
+        while (scroller.scrollLeft >= loopWidth * 2) {
+            scroller.scrollLeft -= loopWidth;
+        }
 
-        categoryTrack.innerHTML = "";
+        while (scroller.scrollLeft < loopWidth) {
+            scroller.scrollLeft += loopWidth;
+        }
+    }
 
+    function animate(timestamp) {
 
-        LIBRARY_CATEGORIES.forEach(
-            function (category) {
+        if (paused || document.hidden) {
+            rafId = null;
+            return;
+        }
 
-                const card =
-                    document.createElement("button");
+        if (lastTime === 0) {
+            lastTime = timestamp;
+        }
 
-                card.type = "button";
-
-                card.className =
-                    "library-category-card";
-
-                card.setAttribute(
-                    "data-category-id",
-                    category.id
-                );
-
-
-                card.innerHTML = `
-                    <span class="library-category-icon">
-                        <i data-lucide="${escapeHTML(
-                            category.icon
-                        )}"></i>
-                    </span>
-
-                    <span class="library-category-name">
-                        ${escapeHTML(
-                            category.name
-                        )}
-                    </span>
-                `;
-
-
-                card.addEventListener(
-                    "click",
-                    function () {
-
-                        LIBRARY_STATE.selectedCategory =
-                            category.id;
-
-                        /*
-                         * Category filtering is handled by
-                         * the same catalogue renderer rather
-                         * than creating 12 separate pages.
-                         */
-                        renderBookSections();
-
-                        /*
-                         * Keep the selected category visually
-                         * identifiable.
-                         */
-                        categoryTrack
-                            .querySelectorAll(
-                                ".library-category-card"
-                            )
-                            .forEach(
-                                function (item) {
-
-                                    item.classList.toggle(
-                                        "is-selected",
-                                        item === card
-                                    );
-
-                                }
-                            );
-
-                    }
-                );
-
-
-                categoryTrack.appendChild(card);
-
-            }
+        const delta = Math.min(
+            (timestamp - lastTime) / 1000,
+            0.05
         );
 
+        lastTime = timestamp;
 
-        refreshIcons();
+        scroller.scrollLeft += speed * delta;
 
+        normalizePosition();
+
+        rafId = requestAnimationFrame(animate);
     }
+
+    function start() {
+
+        if (
+            paused ||
+            document.hidden ||
+            rafId !== null
+        ) {
+            return;
+        }
+
+        scroller.style.scrollBehavior = "auto";
+
+        lastTime = 0;
+
+        rafId = requestAnimationFrame(animate);
+    }
+
+    function stop() {
+
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+
+        lastTime = 0;
+    }
+
+    function pause() {
+
+        paused = true;
+
+        clearTimeout(resumeTimer);
+
+        stop();
+    }
+
+    function resume() {
+
+        clearTimeout(resumeTimer);
+
+        resumeTimer = setTimeout(() => {
+
+            paused = false;
+
+            start();
+
+        }, 2500);
+    }
+
+    // Pause during manual interaction.
+    scroller.addEventListener("pointerdown", pause);
+
+    window.addEventListener("pointerup", resume);
+    window.addEventListener("pointercancel", resume);
+
+    scroller.addEventListener("wheel", () => {
+
+        pause();
+        resume();
+
+    }, { passive: true });
+
+    // Keep manual scrolling within the duplicated sets.
+    scroller.addEventListener(
+        "scroll",
+        normalizePosition,
+        { passive: true }
+    );
+
+    // Pause when the browser tab is hidden.
+    document.addEventListener("visibilitychange", () => {
+
+        if (document.hidden) {
+            stop();
+        } else {
+            start();
+        }
+
+    });
+
+    // Recalculate when the viewport changes.
+    window.addEventListener("resize", measureLoop);
+
+    measureLoop();
+
+    start();
+}
 
 
     /* =========================================================
@@ -5915,6 +6126,7 @@ function initialiseNavigation() {
     initialiseSidebar();
     initialiseBanner();
     renderCategories();
+    initialiseLibraryCategoryCarousel();
 
   /*
  * =========================================================

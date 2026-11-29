@@ -1761,14 +1761,16 @@ body {
 }
 
 .library-category-track {
-    display: grid;
-
-    grid-template-columns:
-        repeat(12, minmax(125px, 1fr));
+    display: flex;
 
     gap: 12px;
 
+    width: max-content;
     min-width: max-content;
+}
+
+.library-category-card {
+    flex: 0 0 125px;
 }
 
 .library-category-card {
@@ -2097,10 +2099,9 @@ body.library-modal-is-open {
         width: calc((100% - 72px) / 5);
     }
 
-    .library-category-track {
-        grid-template-columns:
-            repeat(12, 118px);
-    }
+   .library-category-card {
+    flex: 0 0 118px;
+}
 
 }
 
@@ -2625,6 +2626,9 @@ body.library-modal-is-open {
     }
 
     .library-category-card {
+
+        flex: 0 0 auto;
+        
         width:
             calc(
                 (100vw - 28px - 20px) / 3
