@@ -908,7 +908,10 @@ a {
     }
 }
 
-
+/* DESKTOP LOGO VISIBILITY */
+.rc2-logo-mobile {
+    display: none;
+}
 
 /* =========================================================
    25. MOBILE HEADER + MOBILE MENU
@@ -2227,6 +2230,13 @@ transform:translateY(0px);
     line-height:
         1.5;
 
+}
+
+/* ANDROID APP ONLY */
+
+html.texlearn-android .hub-label-eyebrow,
+html.texlearn-android .opportunities-hub-label p {
+    display: none;
 }
 
 
