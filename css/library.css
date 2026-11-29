@@ -1770,13 +1770,10 @@ body {
 }
 
 .library-category-card {
-    flex: 0 0 125px;
-}
-
-.library-category-card {
     position: relative;
 
     min-height: 126px;
+    flex: 0 0 125px;
 
     display: flex;
     flex-direction: column;
@@ -1790,14 +1787,11 @@ body {
 
     border-radius: var(--library-radius-md);
 
-    background:
-        linear-gradient(
-            145deg,
-            var(--library-navy),
-            #163A58
-        );
+    background: var(--library-white);
 
-    color: var(--library-white);
+color: var(--library-navy);
+
+border: 1px solid var(--library-border);
 
     text-align: center;
 
