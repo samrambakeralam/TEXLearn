@@ -1495,6 +1495,17 @@ a {
         border-radius: 14px;
     }
 
+    .rc2-global-search-box:focus-within {
+    border-color: rgba(22, 163, 74, 0.55);
+
+    box-shadow:
+        0 0 0 4px rgba(22, 163, 74, 0.08);
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
    .rc2-global-search-box svg {
     display: none;
 }

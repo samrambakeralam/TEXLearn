@@ -1772,7 +1772,7 @@ body {
 .library-category-card {
     position: relative;
 
-    min-height: 126px;
+    min-height: 100px;
     flex: 0 0 125px;
 
     display: flex;
@@ -1789,9 +1789,9 @@ body {
 
     background: var(--library-white);
 
-color: var(--library-navy);
+    color: var(--library-navy);
 
-border: 1px solid var(--library-border);
+    border: 1px solid var(--library-border);
 
     text-align: center;
 
@@ -1805,6 +1805,14 @@ border: 1px solid var(--library-border);
 .library-category-card:hover {
     transform: translateY(-3px);
     box-shadow: var(--library-shadow-md);
+}
+
+.library-category-card:active,
+.library-category-card:focus-visible {
+    border-color: rgba(22, 163, 74, 0.55);
+
+    box-shadow:
+        0 0 0 4px rgba(22, 163, 74, 0.08);
 }
 
 .library-category-icon {
@@ -2651,8 +2659,8 @@ body.library-modal-is-open {
     .library-category-icon {
         top: auto;
 
-        width: 34px;
-        height: 34px;
+        width: 46px;
+        height: 46px;
     }
 
     .library-category-icon svg {
