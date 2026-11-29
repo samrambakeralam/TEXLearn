@@ -1,3 +1,4 @@
+
 (() => {
     "use strict";
 
@@ -8,16 +9,11 @@
 
     function initLearningTracksCarousel() {
 
-        if (
-            !mobileQuery.matches ||
-            reducedMotionQuery.matches
-        ) {
+        if (!mobileQuery.matches || reducedMotionQuery.matches) {
             return;
         }
 
-        const grid = document.querySelector(
-            ".learning-tracks-grid"
-        );
+        const grid = document.querySelector(".learning-tracks-grid");
 
         if (!grid || grid.dataset.carouselInitialized === "true") {
             return;
@@ -27,167 +23,147 @@
             grid.querySelectorAll(".track-card")
         );
 
-        if (originalCards.length < 2) {
-            return;
-        }
+        if (originalCards.length < 2) return;
 
         grid.dataset.carouselInitialized = "true";
 
-        // Create copies before and after the original cards.
-        const beforeClones = originalCards.map(card => {
+        // Create identical card sets before and after the originals.
+        const before = originalCards.map(card => {
             const clone = card.cloneNode(true);
             clone.setAttribute("aria-hidden", "true");
             return clone;
         });
 
-        const afterClones = originalCards.map(card => {
+        const after = originalCards.map(card => {
             const clone = card.cloneNode(true);
             clone.setAttribute("aria-hidden", "true");
             return clone;
         });
 
-        beforeClones.reverse().forEach(clone => {
-            grid.prepend(clone);
-        });
-
-        afterClones.forEach(clone => {
-            grid.append(clone);
-        });
+        before.reverse().forEach(card => grid.prepend(card));
+        after.forEach(card => grid.append(card));
 
         let loopWidth = 0;
-        let animationFrame = null;
-        let lastFrameTime = 0;
-        let resumeTimeout = null;
-        let isInteracting = false;
+        let rafId = null;
+        let lastTime = 0;
+        let resumeTimer = null;
+        let paused = false;
 
-        const speed = 22; // Pixels per second
+        const speed = 30; // Pixels per second
 
-        function calculateLoopWidth() {
-            loopWidth = grid.scrollWidth / 3;
+        function measureLoop() {
+            const middleFirst = originalCards[0];
+            const afterFirst = after[0];
+
+            loopWidth =
+                afterFirst.offsetLeft - middleFirst.offsetLeft;
 
             grid.scrollLeft = loopWidth;
         }
 
-        function normalizeScrollPosition() {
-
+        function normalizePosition() {
             if (!loopWidth) return;
 
-            if (grid.scrollLeft >= loopWidth * 2) {
+            while (grid.scrollLeft >= loopWidth * 2) {
                 grid.scrollLeft -= loopWidth;
             }
 
-            if (grid.scrollLeft < loopWidth) {
+            while (grid.scrollLeft < loopWidth) {
                 grid.scrollLeft += loopWidth;
             }
         }
 
         function animate(timestamp) {
 
-            if (isInteracting || document.hidden) {
-                animationFrame = null;
+            if (paused || document.hidden) {
+                rafId = null;
                 return;
             }
 
-            if (!lastFrameTime) {
-                lastFrameTime = timestamp;
+            if (lastTime === 0) {
+                lastTime = timestamp;
             }
 
-            const elapsed = Math.min(
-                (timestamp - lastFrameTime) / 1000,
+            const delta = Math.min(
+                (timestamp - lastTime) / 1000,
                 0.05
             );
 
-            lastFrameTime = timestamp;
+            lastTime = timestamp;
 
-            grid.scrollLeft += speed * elapsed;
+            grid.scrollLeft += speed * delta;
 
-            normalizeScrollPosition();
+            normalizePosition();
 
-            animationFrame = requestAnimationFrame(animate);
+            rafId = requestAnimationFrame(animate);
         }
 
-        function startAutoScroll() {
+        function start() {
 
-            if (
-                isInteracting ||
-                document.hidden ||
-                animationFrame !== null
-            ) {
+            if (paused || document.hidden || rafId !== null) {
                 return;
             }
 
             grid.style.scrollSnapType = "none";
-            lastFrameTime = 0;
+            lastTime = 0;
 
-            animationFrame = requestAnimationFrame(animate);
+            rafId = requestAnimationFrame(animate);
         }
 
-        function stopAutoScroll() {
+        function stop() {
 
-            if (animationFrame !== null) {
-                cancelAnimationFrame(animationFrame);
-                animationFrame = null;
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
             }
 
-            grid.style.scrollSnapType = "";
-            lastFrameTime = 0;
+            lastTime = 0;
         }
 
-        function pauseForInteraction() {
-
-            isInteracting = true;
-
-            clearTimeout(resumeTimeout);
-
-            stopAutoScroll();
+        function pause() {
+            paused = true;
+            clearTimeout(resumeTimer);
+            stop();
         }
 
-        function resumeAfterInteraction() {
+        function resume() {
+            clearTimeout(resumeTimer);
 
-            isInteracting = false;
-
-            clearTimeout(resumeTimeout);
-
-            resumeTimeout = setTimeout(() => {
-                startAutoScroll();
+            resumeTimer = setTimeout(() => {
+                paused = false;
+                start();
             }, 2500);
         }
 
-        // Pause while the user touches or interacts with the carousel.
-        grid.addEventListener("pointerdown", pauseForInteraction);
-
-        grid.addEventListener("pointerup", resumeAfterInteraction);
-
-        grid.addEventListener("pointercancel", resumeAfterInteraction);
+        // Pause for manual interaction.
+        grid.addEventListener("pointerdown", pause);
+        window.addEventListener("pointerup", resume);
+        window.addEventListener("pointercancel", resume);
 
         grid.addEventListener("wheel", () => {
-            pauseForInteraction();
-            resumeAfterInteraction();
+            pause();
+            resume();
         }, { passive: true });
 
-        // Keep the loop seamless during manual scrolling.
-        grid.addEventListener("scroll", normalizeScrollPosition, {
+        // Keep manual scrolling inside the duplicated track.
+        grid.addEventListener("scroll", normalizePosition, {
             passive: true
         });
 
-        // Pause when the page is not visible.
+        // Handle browser tab visibility.
         document.addEventListener("visibilitychange", () => {
-
             if (document.hidden) {
-                stopAutoScroll();
-            } else if (!isInteracting) {
-                startAutoScroll();
+                stop();
+            } else {
+                start();
             }
         });
 
-        // Recalculate when the screen dimensions change.
-        window.addEventListener("resize", () => {
-            calculateLoopWidth();
-        });
+        // Recalculate after viewport changes.
+        window.addEventListener("resize", measureLoop);
 
-        calculateLoopWidth();
-
-        startAutoScroll();
+        measureLoop();
+        start();
     }
 
     if (document.readyState === "loading") {
