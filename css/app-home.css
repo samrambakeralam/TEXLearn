@@ -180,3 +180,33 @@ html.texlearn-app #rc2UnboxingStage {
     }
 
 }
+
+/* =====================================================
+   APP BOTTOM NAVIGATION — SMALL PHONE COMPACT
+   420px AND BELOW
+===================================================== */
+
+@media (max-width: 420px) {
+
+    html.texlearn-app .app-bottom-nav {
+        left: 12px;
+        right: 12px;
+        height: 56px;
+        padding: 4px 6px;
+        border-radius: 18px;
+    }
+
+    html.texlearn-app .app-nav-item {
+        height: 46px;
+        gap: 2px;
+        font-size: 9px;
+        border-radius: 13px;
+    }
+
+    html.texlearn-app .app-nav-item i {
+        width: 18px;
+        height: 18px;
+        stroke-width: 1.7;
+    }
+
+}
