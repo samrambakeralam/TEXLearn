@@ -2244,10 +2244,9 @@ transform:translateY(0px);
 }
 
 /* ANDROID APP ONLY */
-
-html.texlearn-android .hub-label-eyebrow,
-html.texlearn-android .opportunities-hub-label p {
-    display: none;
+html.texlearn-app .hub-video-eyebrow,
+html.texlearn-app .hub-video-label p {
+    display: none !important;
 }
 
 
