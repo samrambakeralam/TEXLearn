@@ -2888,6 +2888,8 @@ body.library-modal-is-open {
             );
 
         min-height: 75px;
+        padding: 6px 8px;
+        gap: 6px;
     }
 
     .library-category-name {
