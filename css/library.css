@@ -1837,6 +1837,15 @@ body {
     height: 20px;
 }
 
+.library-category-icon img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
 .library-category-name {
     position: relative;
     z-index: 2;
@@ -2628,7 +2637,7 @@ body.library-modal-is-open {
     .library-category-card {
 
         flex: 0 0 auto;
-        
+
         width:
             calc(
                 (100vw - 28px - 20px) / 3
