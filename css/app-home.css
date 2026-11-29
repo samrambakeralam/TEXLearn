@@ -148,3 +148,21 @@ html.texlearn-app .rc2-hero-actions,
 html.texlearn-app #rc2UnboxingStage {
     display: none !important;
 }
+
+/* =====================================================
+   ANDROID APP — HIDE HOMEPAGE EYEBROWS & DESCRIPTIONS
+   SMALL PHONES — 420px AND BELOW
+===================================================== */
+
+@media (max-width: 420px) {
+
+    html.texlearn-app #pageContent [class*="eyebrow"],
+    html.texlearn-app #pageContent [class*="description"],
+    html.texlearn-app #pageContent .opportunities-hub-label p,
+    html.texlearn-app #pageContent .rc2-carousel-heading p,
+    html.texlearn-app #pageContent .hub-video-label p,
+    html.texlearn-app #pageContent .hub-slide-content p {
+        display: none !important;
+    }
+
+}
