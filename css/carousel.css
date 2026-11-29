@@ -70,6 +70,13 @@
     line-height: 1.55;
 }
 
+/* ANDROID APP ONLY */
+
+html.texlearn-android .rc2-carousel-eyebrow,
+html.texlearn-android .rc2-carousel-heading p {
+    display: none;
+}
+
 
 /* =========================================================
    NAVIGATION BUTTONS

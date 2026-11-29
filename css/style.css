@@ -5844,13 +5844,6 @@ html.texlearn-android .opportunities-hub-label p {
 
 }
 
-/* ANDROID APP ONLY */
-
-html.texlearn-android .featured-modules .section-badge,
-html.texlearn-android .featured-modules .section-title-center p {
-    display: none;
-}
-
 .featured-carousel{
 
     position:relative;
