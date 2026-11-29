@@ -7477,21 +7477,36 @@ html.texlearn-android .learning-tracks .track-card p {
 
 .learning-tracks-grid {
 
-    grid-template-columns:
-        repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
 
-    column-gap:
-        18px;
+    gap: 10px;
 
-    row-gap:
-        16px;
+    width: 100%;
+    max-width: none;
 
-    width:
-        calc(100% - 16px);
+    margin: 26px 0 0;
 
-    margin:
-        26px auto 0;
+    overflow-x: auto;
+    overflow-y: hidden;
 
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+
+}
+
+.learning-tracks-grid::-webkit-scrollbar {
+    display: none;
+}
+
+.learning-tracks-grid .track-card {
+    flex: 0 0 43%;
+    width: 43%;
+    min-width: 0;
+    scroll-snap-align: start;
 }
 
 
