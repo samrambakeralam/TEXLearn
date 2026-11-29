@@ -6797,6 +6797,13 @@ html.texlearn-android .hub-video-label p {
 }
 
 
+/* ANDROID APP ONLY */
+
+html.texlearn-android .learning-tracks .section-badge,
+html.texlearn-android .learning-tracks .section-title-center p {
+    display: none;
+}
+
 
 /* =========================================================
    LEARNING TRACKS GRID — DESKTOP
