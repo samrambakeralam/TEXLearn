@@ -4929,14 +4929,6 @@ html.texlearn-app .hub-video-label p {
 
 }
 
-/* ANDROID APP ONLY */
-
-html.texlearn-android .hub-video-eyebrow,
-html.texlearn-android .hub-video-label p {
-    display: none;
-}
-
-
 /* =========================================================
    VIDEO PLAYER
 ========================================================= */
