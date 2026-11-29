@@ -2097,15 +2097,19 @@ function initialiseBanner() {
             card.classList.add("is-selected");
         }
 
-        card.innerHTML = `
-            <span class="library-category-icon">
-                <i data-lucide="${escapeHTML(category.icon)}"></i>
-            </span>
+       card.innerHTML = `
+    <span class="library-category-icon">
+        <img
+            src="assets/track-icons/${escapeHTML(category.id)}.webp"
+            alt=""
+            loading="lazy"
+        >
+    </span>
 
-            <span class="library-category-name">
-                ${escapeHTML(category.name)}
-            </span>
-        `;
+    <span class="library-category-name">
+        ${escapeHTML(category.name)}
+    </span>
+`;
 
         categoryTrack.appendChild(card);
 
