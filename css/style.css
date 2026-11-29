@@ -6800,7 +6800,8 @@ html.texlearn-android .hub-video-label p {
 /* ANDROID APP ONLY */
 
 html.texlearn-android .learning-tracks .section-badge,
-html.texlearn-android .learning-tracks .section-title-center p {
+html.texlearn-android .learning-tracks .section-title-center p,
+html.texlearn-android .learning-tracks .track-card p {
     display: none;
 }
 
