@@ -27,39 +27,51 @@ html.texlearn-app .home-whatsapp-button {
 }
 
 /* =====================================================
-   APP BOTTOM NAVIGATION
+   APP BOTTOM NAVIGATION — FLOATING PILL
 ===================================================== */
+
+html.texlearn-app body {
+    padding-bottom: 100px;
+}
 
 html.texlearn-app .app-bottom-nav {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 16px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
     z-index: 9999;
 
     display: flex;
     align-items: center;
     justify-content: space-around;
 
-    height: 68px;
-    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    height: 66px;
+    padding: 5px 8px;
 
-    background: #071b35;
-    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    background: #ffffff;
+    border: 1px solid rgba(7, 27, 53, 0.08);
+    border-radius: 22px;
+
+    box-shadow: 0 5px 22px rgba(0, 0, 0, 0.13);
 }
 
 html.texlearn-app .app-nav-item {
     flex: 1;
+    height: 54px;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
 
-    color: rgba(255, 255, 255, 0.65);
+    color: #526174;
     text-decoration: none;
     font-size: 11px;
     font-weight: 500;
+
+    border-radius: 16px;
+    transition: background 0.2s ease, color 0.2s ease;
 }
 
 html.texlearn-app .app-nav-item i {
@@ -69,7 +81,9 @@ html.texlearn-app .app-nav-item i {
 }
 
 html.texlearn-app .app-nav-item.active {
-    color: #35d07f;
+    color: #159b65;
+    background: #edf1f5;
+    font-weight: 600;
 }
 
 html.texlearn-app .app-profile-placeholder {
