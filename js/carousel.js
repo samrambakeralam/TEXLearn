@@ -107,7 +107,7 @@ function getFeaturedCarouselData(featuredModules) {
                 title: book.title,
                 category: book.category,
                 image: book.cover,
-                badge: "FREE PREVIEW",
+                badge: "PREVIEW",
                 buttonText: "Read Preview",
                 link:
                     "reader.html?bookId=" +
