@@ -203,10 +203,13 @@ html.texlearn-app #rc2UnboxingStage {
         border-radius: 12px;
     }
 
-    html.texlearn-app .app-nav-item i {
-        width: 14px;
-        height: 14px;
-        stroke-width: 1.7;
-    }
+  html.texlearn-app .app-nav-item i,
+  html.texlearn-app .app-nav-item svg {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px;
+    min-height: 14px;
+    stroke-width: 1.7;
+}
 
 }
