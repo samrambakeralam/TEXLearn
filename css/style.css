@@ -1459,6 +1459,18 @@ a {
         flex-shrink: 0;
     }
 
+/* =====================================================
+   MOBILE HEADER — RIGHT ALIGN MENU BUTTON
+   COMMUNITY, FAQ, ABOUT & CONTACT
+===================================================== */
+
+body.community-page-transition .rc2-menu-button,
+body.faq-page-transition .rc2-menu-button,
+body.about-page-transition .rc2-menu-button,
+body.contact-page-transition .rc2-menu-button {
+    margin-left: auto !important;
+}
+
     .rc2-global-search-toggle svg,
     .rc2-notification-button svg {
         width: 18px;
