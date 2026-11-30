@@ -34,6 +34,11 @@ html.texlearn-app body {
     padding-bottom: 100px;
 }
 
+/* Hide Android app navigation on the regular website */
+.app-bottom-nav {
+    display: none !important;
+}
+
 html.texlearn-app .app-bottom-nav {
     position: fixed;
     left: 16px;
@@ -41,7 +46,7 @@ html.texlearn-app .app-bottom-nav {
     bottom: calc(16px + env(safe-area-inset-bottom));
     z-index: 9999;
 
-    display: flex;
+    display: flex !important;
     align-items: center;
     justify-content: space-around;
 
