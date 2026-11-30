@@ -199,16 +199,16 @@ html.texlearn-app #rc2UnboxingStage {
     html.texlearn-app .app-nav-item {
         height: 46px;
         gap: 2px;
-        font-size: 7px;
+        font-size: 8px;
         border-radius: 12px;
     }
 
   html.texlearn-app .app-nav-item i,
   html.texlearn-app .app-nav-item svg {
-    width: 14px !important;
-    height: 14px !important;
-    min-width: 14px;
-    min-height: 14px;
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px;
+    min-height: 15px;
     stroke-width: 1.7;
 }
 
