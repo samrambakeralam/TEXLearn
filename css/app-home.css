@@ -188,9 +188,10 @@ html.texlearn-app #rc2UnboxingStage {
 
 /* =====================================================
    ANDROID APP — VIDEO SECTION
-   HIDE BOTTOM SEPARATOR
+   HIDE TOP & BOTTOM SEPARATORS
 ===================================================== */
 
+html.texlearn-app .hub-video-section::before,
 html.texlearn-app .hub-video-section::after {
     display: none !important;
 }
