@@ -2378,7 +2378,8 @@ function initialiseLibraryCategoryCarousel() {
 
     measureLoop();
 
-    start();
+    // TEMPORARY TEST: animation disabled
+    // start();
 }
 
 
