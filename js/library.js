@@ -875,14 +875,22 @@ function showLibrarySessionNotice() {
 
 
 
-    function refreshIcons() {
-        if (
-            window.lucide &&
-            typeof window.lucide.createIcons === "function"
-        ) {
-            window.lucide.createIcons();
-        }
+    function refreshIcons(root = document) {
+
+    if (
+        !root ||
+        typeof root.querySelectorAll !== "function" ||
+        !window.lucide ||
+        typeof window.lucide.createIcons !== "function"
+    ) {
+        return;
     }
+
+    window.lucide.createIcons({
+        root: root
+    });
+
+}
 
 
     function closeSidebar() {
@@ -1612,7 +1620,7 @@ if (item.action) {
             banner.classList.remove("is-transitioning");
         }
 
-        refreshIcons();
+        refreshIcons(banner);
 
     }, 180);
 
@@ -1968,7 +1976,7 @@ function createDesktopBannerLayout() {
 
     startDesktopBannerTimer();
 
-    refreshIcons();
+    refreshIcons(banner);
 
 
     // Pause automatic rotation during interaction.
@@ -2163,7 +2171,7 @@ function initialiseBanner() {
         categoryTrack.dataset.categoryClickBound = "true";
     }
 
-    refreshIcons();
+    refreshIcons(categoryTrack);
 
 }
 
@@ -3642,7 +3650,7 @@ function renderBookGrid(
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(container);
 
         return;
 
@@ -3663,7 +3671,7 @@ function renderBookGrid(
 initialiseLazyBookCovers();
 
 
-refreshIcons();
+refreshIcons(container);
 
 }
 
@@ -4451,7 +4459,7 @@ function initialiseSectionViewAllHistory() {
             "library-modal-is-open"
         );
 
-        refreshIcons();
+        refreshIcons(bookModal);
 
 
         /*
@@ -4770,7 +4778,7 @@ async function renderReadingProgressView() {
         </div>
     `;
 
-    refreshIcons();
+    refreshIcons(libraryPersonalGrid);
 
     const progress =
         await loadLibraryProgress(
@@ -4799,7 +4807,7 @@ async function renderReadingProgressView() {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryPersonalGrid);
 
         return;
     }
@@ -4861,7 +4869,7 @@ async function renderReadingProgressView() {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryPersonalGrid);
 
         return;
     }
@@ -5065,7 +5073,7 @@ async function renderReadingProgressView() {
             }
         );
 
-    refreshIcons();
+    refreshIcons(libraryPersonalGrid);
 
 }
 
@@ -5127,7 +5135,7 @@ async function renderReadingHistoryView() {
         </div>
     `;
 
-    refreshIcons();
+    refreshIcons(libraryPersonalGrid);
 
     const history =
         await loadLibraryHistory(
@@ -5156,7 +5164,7 @@ async function renderReadingHistoryView() {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryPersonalGrid);
 
         return;
     }
@@ -5200,7 +5208,7 @@ async function renderReadingHistoryView() {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryPersonalGrid);
 
         return;
     }
@@ -5362,7 +5370,7 @@ async function renderReadingHistoryView() {
             }
         );
 
-    refreshIcons();
+    refreshIcons(libraryPersonalGrid);
 
 }
 
@@ -5634,7 +5642,7 @@ if (libraryPersonalView) {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryPersonalGrid);
 
         return;
 
@@ -5757,7 +5765,7 @@ function renderNotesView() {
             </div>
         `;
 
-        refreshIcons();
+        refreshIcons(libraryNotesGrid);
         return;
     }
 
@@ -5793,7 +5801,7 @@ function renderNotesView() {
         )
         .join("");
 
-    refreshIcons();
+    refreshIcons(libraryNotesGrid);
 }
 
 
