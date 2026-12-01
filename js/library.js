@@ -2335,9 +2335,9 @@ function initialiseLibraryCategoryCarousel() {
 
         resumeTimer = setTimeout(() => {
 
-            paused = false;
+           paused = false;
 
-            start();
+           start();
 
         }, 2500);
     }
@@ -2367,9 +2367,11 @@ function initialiseLibraryCategoryCarousel() {
 
         if (document.hidden) {
             stop();
-        } else {
-            start();
-        }
+       } else {
+
+        start();
+
+       }
 
     });
 
@@ -2377,9 +2379,9 @@ function initialiseLibraryCategoryCarousel() {
     window.addEventListener("resize", measureLoop);
 
     measureLoop();
+    
+    start();
 
-    // TEMPORARY TEST: animation disabled
-    // start();
 }
 
 
