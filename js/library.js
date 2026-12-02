@@ -2253,20 +2253,24 @@ function initialiseLibraryCategoryCarousel() {
         }
     }
 
-    function normalizePosition() {
+   function normalizePosition() {
 
-        if (!loopWidth) {
-            return;
-        }
-
-        while (scroller.scrollLeft >= loopWidth * 2) {
-            scroller.scrollLeft -= loopWidth;
-        }
-
-        while (scroller.scrollLeft < loopWidth) {
-            scroller.scrollLeft += loopWidth;
-        }
+    if (!loopWidth) {
+        return;
     }
+
+    const currentPosition = scroller.scrollLeft;
+
+    if (currentPosition >= loopWidth * 2) {
+
+        scroller.scrollLeft = currentPosition - loopWidth;
+
+    } else if (currentPosition < loopWidth) {
+
+        scroller.scrollLeft = currentPosition + loopWidth;
+
+    }
+}
 
     function animate(timestamp) {
 
