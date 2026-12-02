@@ -186,8 +186,19 @@ if (isPrincipalTrial) {
  * Return to the personal Library view that opened this Reader.
  * Only recognized view names are accepted from the URL.
  */
-const requestedReturnView =
+let requestedReturnView =
     params.get("returnView") || "";
+
+if (!requestedReturnView) {
+    try {
+        requestedReturnView =
+            sessionStorage.getItem(
+                "texlearn_library_return_view"
+            ) || "";
+    } catch (error) {
+        console.warn("Unable to read the Library return destination.", error);
+    }
+}
 
 const returnView =
     ["favourites", "progress", "history"].includes(

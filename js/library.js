@@ -5517,12 +5517,39 @@ const params =
  * Remember the personal Library view that launched this book.
  * The Reader uses this to return to the same list when closed.
  */
+const hashReturnView =
+    window.location.hash.replace(/^#/, "").toLowerCase();
+
 const returnView =
     ["favourites", "progress", "history"].includes(
         LIBRARY_STATE.personalView
     )
         ? LIBRARY_STATE.personalView
-        : "";
+        : (
+            ["favourites", "progress", "history"].includes(hashReturnView)
+                ? hashReturnView
+                : ""
+        );
+
+/*
+ * Keep a same-tab fallback as well as the Reader query parameter.
+ * This protects the return destination if another navigation step
+ * drops the URL hash or query parameter.
+ */
+try {
+    if (returnView) {
+        sessionStorage.setItem(
+            "texlearn_library_return_view",
+            returnView
+        );
+    } else {
+        sessionStorage.removeItem(
+            "texlearn_library_return_view"
+        );
+    }
+} catch (error) {
+    console.warn("Unable to preserve the Library return view.", error);
+}
 
 if (returnView) {
     params.set("returnView", returnView);
@@ -6225,16 +6252,110 @@ function initialiseNavigation() {
 
  async function initialiseLibrary() {
 
-    const initialLibraryView =
-        window.location.hash.replace(/^#/, "").toLowerCase();
-
-    const isPersonalReturn =
-        ["favourites", "progress", "history"].includes(initialLibraryView);
-
     initialiseSidebar();
     initialiseBanner();
     renderCategories();
     initialiseLibraryCategoryCarousel();
+
+    /*
+     * Detect a Reader return before starting any network requests.
+     * Keep the normal Library home hidden while authentication and the
+     * requested personal view are being restored.
+     */
+    const hashLibraryView =
+        window.location.hash.replace(/^#/, "").toLowerCase();
+
+    let savedLibraryReturnView = "";
+
+    try {
+        savedLibraryReturnView =
+            sessionStorage.getItem(
+                "texlearn_library_return_view"
+            ) || "";
+    } catch (error) {
+        console.warn("Unable to read the saved Library return view.", error);
+    }
+
+    const initialLibraryView =
+        ["favourites", "progress", "history"].includes(hashLibraryView)
+            ? hashLibraryView
+            : (
+                ["favourites", "progress", "history"].includes(savedLibraryReturnView)
+                    ? savedLibraryReturnView
+                    : ""
+            );
+
+    const isInitialPersonalView =
+        Boolean(initialLibraryView);
+
+    if (isInitialPersonalView) {
+
+        LIBRARY_STATE.personalView =
+            initialLibraryView;
+
+        if (libraryHome) {
+            libraryHome.style.display = "none";
+        }
+
+        if (exploreLibrarySection) {
+            exploreLibrarySection.style.display = "none";
+        }
+
+        if (libraryNotesView) {
+            libraryNotesView.classList.remove("is-active");
+        }
+
+        if (libraryPersonalView) {
+            libraryPersonalView.classList.add("is-active");
+        }
+
+        if (libraryPersonalTitle) {
+            libraryPersonalTitle.textContent =
+                initialLibraryView === "progress"
+                    ? "Reading Progress"
+                    : initialLibraryView === "history"
+                        ? "Reading History"
+                        : "Favourites";
+        }
+
+        const initialEyebrow =
+            document.getElementById("libraryPersonalEyebrow");
+
+        if (initialEyebrow) {
+            initialEyebrow.textContent =
+                initialLibraryView === "progress"
+                    ? "CONTINUE YOUR READING"
+                    : initialLibraryView === "history"
+                        ? "YOUR RECENT READING"
+                        : "YOUR FAVOURITES";
+        }
+
+        if (libraryPersonalGrid) {
+            libraryPersonalGrid.innerHTML = `
+                <div class="library-empty-state">
+                    <i data-lucide="loader-circle"></i>
+                    <p>${
+                        initialLibraryView === "progress"
+                            ? "Restoring your reading progress..."
+                            : initialLibraryView === "history"
+                                ? "Restoring your reading history..."
+                                : "Restoring your favourites..."
+                    }</p>
+                </div>
+            `;
+
+            refreshIcons(libraryPersonalGrid);
+        }
+
+        document.querySelectorAll(
+            ".library-nav-item[data-library-view]"
+        ).forEach(function (item) {
+            item.classList.toggle(
+                "is-active",
+                item.getAttribute("data-library-view") === initialLibraryView
+            );
+        });
+    }
 
   /*
  * =========================================================
@@ -6520,17 +6641,20 @@ if (
     window.TEXLearnGamification
 ) {
 
-    if (isPersonalReturn) {
-        window.TEXLearnGamification.initialise(
-            librarySession
-        ).catch(function (error) {
-            console.error("Gamification initialisation failed.", error);
-        });
-    } else {
-        await window.TEXLearnGamification.initialise(
+    /*
+     * Gamification is not required to restore a Library personal view.
+     * Initialise it in the background so it cannot delay the return screen.
+     */
+    Promise.resolve().then(function () {
+        return window.TEXLearnGamification.initialise(
             librarySession
         );
-    }
+    }).catch(function (error) {
+        console.error(
+            "Gamification initialisation failed.",
+            error
+        );
+    });
 
 }
 
@@ -6541,38 +6665,34 @@ if (
     librarySession.accountType !== "TRIAL"
 ) {
 
-    if (isPersonalReturn) {
-        Promise.all([
-            loadCustomerFavourites(customerID),
-            loadCustomerBookmarks(customerID),
-            loadCustomerHighlights(customerID),
-            loadCustomerNotes(customerID)
-        ]).catch(function (error) {
-            console.error("Customer Library data initialisation failed.", error);
-        });
-    } else {
-        await Promise.all([
-            loadCustomerFavourites(customerID),
-            loadCustomerBookmarks(customerID),
-            loadCustomerHighlights(customerID),
-            loadCustomerNotes(customerID)
-        ]);
-    }
+    /*
+     * These datasets are not needed by Reading Progress or Reading History.
+     * Load them in the background instead of blocking the requested view.
+     */
+    Promise.all([
+        loadCustomerFavourites(customerID),
+        loadCustomerBookmarks(customerID),
+        loadCustomerHighlights(customerID),
+        loadCustomerNotes(customerID)
+    ]).catch(function (error) {
+        console.error(
+            "Customer Library data initialisation failed.",
+            error
+        );
+    });
 
 }
 
 
 
-if (isPersonalReturn) {
+renderBookSections();
 
-        document.querySelectorAll(
-            ".library-nav-item[data-library-view]"
-        ).forEach(function (item) {
-            item.classList.toggle(
-                "is-active",
-                item.getAttribute("data-library-view") === initialLibraryView
-            );
-        });
+    /*
+     * Restore the requested personal view immediately after the verified
+     * customer identity is available. Unrelated customer datasets and
+     * gamification are deliberately not awaited above.
+     */
+    if (isInitialPersonalView) {
 
         if (initialLibraryView === "progress") {
             await renderReadingProgressView();
@@ -6582,10 +6702,14 @@ if (isPersonalReturn) {
             renderPersonalView(initialLibraryView);
         }
 
-        renderBookSections();
+        try {
+            sessionStorage.removeItem(
+                "texlearn_library_return_view"
+            );
+        } catch (error) {
+            console.warn("Unable to clear the saved Library return view.", error);
+        }
 
-    } else {
-        renderBookSections();
     }
 
     /*
