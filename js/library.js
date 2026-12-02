@@ -2864,30 +2864,6 @@ catch (error) {
 }
 
 
-function requireVerifiedLibrarySession() {
-
-    const customerID = VERIFIED_LIBRARY_CUSTOMER_ID || "";
-    const persistentSessionToken = localStorage.getItem(
-        "samramba_library_session_token"
-    ) || "";
-
-    if (LIBRARY_ACCESS_ACTIVE && customerID && persistentSessionToken) {
-        return true;
-    }
-
-    // Preserve known backend statuses; a visitor with no login gets ACCESS_REQUIRED.
-    let noticeCode = "ACCESS_REQUIRED";
-    if (libraryAccessFailure && libraryAccessFailure.code) {
-        noticeCode = libraryAccessFailure.code;
-    } else if (librarySession) {
-        noticeCode = "SESSION_INVALID";
-    }
-
-    showLibraryAccessNotice(noticeCode);
-    return false;
-}
-
-
   async function activateCard() {
 
     /*
@@ -3597,6 +3573,31 @@ if (
     return article;
 
 }
+
+function requireVerifiedLibrarySession() {
+
+    const customerID = VERIFIED_LIBRARY_CUSTOMER_ID || "";
+    const persistentSessionToken = localStorage.getItem(
+        "samramba_library_session_token"
+    ) || "";
+
+    if (LIBRARY_ACCESS_ACTIVE && customerID && persistentSessionToken) {
+        return true;
+    }
+
+    // Preserve known backend statuses; a visitor with no login gets ACCESS_REQUIRED.
+    let noticeCode = "ACCESS_REQUIRED";
+    if (libraryAccessFailure && libraryAccessFailure.code) {
+        noticeCode = libraryAccessFailure.code;
+    } else if (librarySession) {
+        noticeCode = "SESSION_INVALID";
+    }
+
+    showLibraryAccessNotice(noticeCode);
+    return false;
+}
+
+
 
 function initialiseLazyBookCovers() {
 
