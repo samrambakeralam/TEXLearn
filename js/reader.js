@@ -192,16 +192,14 @@ let requestedReturnView =
 if (!requestedReturnView) {
     try {
         requestedReturnView =
-            sessionStorage.getItem(
-                "texlearn_library_return_view"
-            ) || "";
+            sessionStorage.getItem("texlearn_library_return_view") || "";
     } catch (error) {
-        console.warn("Unable to read the Library return destination.", error);
+        console.warn("Unable to read saved personal Library destination.", error);
     }
 }
 
 const returnView =
-    ["favourites", "progress", "history"].includes(
+    ["favourites", "bookmarks", "progress", "history"].includes(
         requestedReturnView
     )
         ? requestedReturnView

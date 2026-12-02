@@ -13,7 +13,7 @@
 (function () {
     var view = window.location.hash.replace(/^#/, "").toLowerCase();
 
-    if (!["favourites", "progress", "history"].includes(view)) {
+    if (!["favourites", "bookmarks", "progress", "history"].includes(view)) {
         try {
             view = sessionStorage.getItem("texlearn_library_return_view") || "";
         } catch (error) {
@@ -21,7 +21,7 @@
         }
     }
 
-    if (["favourites", "progress", "history"].includes(view)) {
+    if (["favourites", "bookmarks", "progress", "history"].includes(view)) {
         document.documentElement.classList.add("texlearn-personal-return");
         document.documentElement.setAttribute("data-texlearn-return-view", view);
     }

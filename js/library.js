@@ -432,7 +432,7 @@ const HIGHLIGHTS_STORAGE_KEY =
 
         return new Set(
             Array.isArray(saved)
-                ? saved
+                ? saved.map(String)
                 : []
         );
 
@@ -481,10 +481,12 @@ function toggleSavedBook(
             storageKey
         );
 
-    if (ids.has(bookId)) {
-        ids.delete(bookId);
+    const normalizedBookId = String(bookId);
+
+    if (ids.has(normalizedBookId)) {
+        ids.delete(normalizedBookId);
     } else {
-        ids.add(bookId);
+        ids.add(normalizedBookId);
     }
 
     saveBookIds(
@@ -504,7 +506,7 @@ function isBookSaved(
 
     return getSavedBookIds(
         storageKey
-    ).has(bookId);
+    ).has(String(bookId));
 
 }
 
@@ -1169,19 +1171,46 @@ async function loadCustomerFavourites(customerID) {
             return;
         }
 
-        const favourites =
-            new Set(
-                data.favourites
-            );
+        const serverFavourites = new Set(
+            data.favourites.map(String)
+        );
+        const localFavourites = getSavedBookIds(
+            FAVOURITES_STORAGE_KEY
+        );
+        const mergedFavourites = new Set([
+            ...serverFavourites,
+            ...Array.from(localFavourites, String)
+        ]);
 
         saveBookIds(
             FAVOURITES_STORAGE_KEY,
-            favourites
+            mergedFavourites
         );
 
+        // Recover local favourites that were not synced in an earlier session.
+        for (const bookID of localFavourites) {
+            if (!serverFavourites.has(String(bookID))) {
+                try {
+                    const syncResult = await LibraryAPI.request(
+                        "favourite",
+                        {
+                            customerID: customerID,
+                            bookID: bookID,
+                            active: true
+                        }
+                    );
+                    if (!syncResult || syncResult.success !== true) {
+                        console.warn("Previously saved local favourite is still not synced.", bookID, syncResult);
+                    }
+                } catch (syncError) {
+                    console.warn("Could not recover local favourite sync.", bookID, syncError);
+                }
+            }
+        }
+
         console.log(
-            "Customer favourites loaded:",
-            data.favourites
+            "Customer favourites loaded and merged:",
+            Array.from(mergedFavourites)
         );
 
     } catch (error) {
@@ -1228,21 +1257,46 @@ async function loadCustomerBookmarks(customerID) {
         }
 
 
-        const bookmarks =
-            new Set(
-                data.bookmarks
-            );
-
+        const serverBookmarks = new Set(
+            data.bookmarks.map(String)
+        );
+        const localBookmarks = getSavedBookIds(
+            BOOKMARKS_STORAGE_KEY
+        );
+        const mergedBookmarks = new Set([
+            ...serverBookmarks,
+            ...Array.from(localBookmarks, String)
+        ]);
 
         saveBookIds(
             BOOKMARKS_STORAGE_KEY,
-            bookmarks
+            mergedBookmarks
         );
 
+        // Recover local bookmarks that were not synced in an earlier session.
+        for (const bookID of localBookmarks) {
+            if (!serverBookmarks.has(String(bookID))) {
+                try {
+                    const syncResult = await LibraryAPI.request(
+                        "bookmark",
+                        {
+                            customerID: customerID,
+                            bookID: bookID,
+                            active: true
+                        }
+                    );
+                    if (!syncResult || syncResult.success !== true) {
+                        console.warn("Previously saved local bookmark is still not synced.", bookID, syncResult);
+                    }
+                } catch (syncError) {
+                    console.warn("Could not recover local bookmark sync.", bookID, syncError);
+                }
+            }
+        }
 
         console.log(
-            "Customer bookmarks loaded:",
-            data.bookmarks
+            "Customer bookmarks loaded and merged:",
+            Array.from(mergedBookmarks)
         );
 
     }
@@ -2690,12 +2744,9 @@ function initialiseLibraryCategoryCarousel() {
 
 
             const customerID =
-                new URLSearchParams(
-                    window.location.search
-                ).get("cid") ||
-                sessionStorage.getItem(
-                    "texlearn_customer_id"
-                ) ||
+                getLibraryCustomerID() ||
+                localStorage.getItem("texlearn_customer_id") ||
+                new URLSearchParams(window.location.search).get("cid") ||
                 "";
 
 
@@ -2788,12 +2839,9 @@ if (bookmarkButton) {
 
 
             const customerID =
-                new URLSearchParams(
-                    window.location.search
-                ).get("cid") ||
-                sessionStorage.getItem(
-                    "texlearn_customer_id"
-                ) ||
+                getLibraryCustomerID() ||
+                localStorage.getItem("texlearn_customer_id") ||
+                new URLSearchParams(window.location.search).get("cid") ||
                 "";
 
 
@@ -5517,41 +5565,26 @@ const params =
  * Remember the personal Library view that launched this book.
  * The Reader uses this to return to the same list when closed.
  */
-const hashReturnView =
+const currentHashView =
     window.location.hash.replace(/^#/, "").toLowerCase();
 
 const returnView =
-    ["favourites", "progress", "history"].includes(
+    ["favourites", "bookmarks", "progress", "history"].includes(
         LIBRARY_STATE.personalView
     )
         ? LIBRARY_STATE.personalView
         : (
-            ["favourites", "progress", "history"].includes(hashReturnView)
-                ? hashReturnView
+            ["favourites", "bookmarks", "progress", "history"].includes(currentHashView)
+                ? currentHashView
                 : ""
         );
 
-/*
- * Keep a same-tab fallback as well as the Reader query parameter.
- * This protects the return destination if another navigation step
- * drops the URL hash or query parameter.
- */
-try {
-    if (returnView) {
-        sessionStorage.setItem(
-            "texlearn_library_return_view",
-            returnView
-        );
-    } else {
-        sessionStorage.removeItem(
-            "texlearn_library_return_view"
-        );
-    }
-} catch (error) {
-    console.warn("Unable to preserve the Library return view.", error);
-}
-
 if (returnView) {
+    try {
+        sessionStorage.setItem("texlearn_library_return_view", returnView);
+    } catch (error) {
+        console.warn("Unable to preserve personal Library destination.", error);
+    }
     params.set("returnView", returnView);
 }
 
@@ -6257,106 +6290,6 @@ function initialiseNavigation() {
     renderCategories();
     initialiseLibraryCategoryCarousel();
 
-    /*
-     * Detect a Reader return before starting any network requests.
-     * Keep the normal Library home hidden while authentication and the
-     * requested personal view are being restored.
-     */
-    const hashLibraryView =
-        window.location.hash.replace(/^#/, "").toLowerCase();
-
-    let savedLibraryReturnView = "";
-
-    try {
-        savedLibraryReturnView =
-            sessionStorage.getItem(
-                "texlearn_library_return_view"
-            ) || "";
-    } catch (error) {
-        console.warn("Unable to read the saved Library return view.", error);
-    }
-
-    const initialLibraryView =
-        ["favourites", "progress", "history"].includes(hashLibraryView)
-            ? hashLibraryView
-            : (
-                ["favourites", "progress", "history"].includes(savedLibraryReturnView)
-                    ? savedLibraryReturnView
-                    : ""
-            );
-
-    const isInitialPersonalView =
-        Boolean(initialLibraryView);
-
-    if (isInitialPersonalView) {
-
-        LIBRARY_STATE.personalView =
-            initialLibraryView;
-
-        if (libraryHome) {
-            libraryHome.style.display = "none";
-        }
-
-        if (exploreLibrarySection) {
-            exploreLibrarySection.style.display = "none";
-        }
-
-        if (libraryNotesView) {
-            libraryNotesView.classList.remove("is-active");
-        }
-
-        if (libraryPersonalView) {
-            libraryPersonalView.classList.add("is-active");
-        }
-
-        if (libraryPersonalTitle) {
-            libraryPersonalTitle.textContent =
-                initialLibraryView === "progress"
-                    ? "Reading Progress"
-                    : initialLibraryView === "history"
-                        ? "Reading History"
-                        : "Favourites";
-        }
-
-        const initialEyebrow =
-            document.getElementById("libraryPersonalEyebrow");
-
-        if (initialEyebrow) {
-            initialEyebrow.textContent =
-                initialLibraryView === "progress"
-                    ? "CONTINUE YOUR READING"
-                    : initialLibraryView === "history"
-                        ? "YOUR RECENT READING"
-                        : "YOUR FAVOURITES";
-        }
-
-        if (libraryPersonalGrid) {
-            libraryPersonalGrid.innerHTML = `
-                <div class="library-empty-state">
-                    <i data-lucide="loader-circle"></i>
-                    <p>${
-                        initialLibraryView === "progress"
-                            ? "Restoring your reading progress..."
-                            : initialLibraryView === "history"
-                                ? "Restoring your reading history..."
-                                : "Restoring your favourites..."
-                    }</p>
-                </div>
-            `;
-
-            refreshIcons(libraryPersonalGrid);
-        }
-
-        document.querySelectorAll(
-            ".library-nav-item[data-library-view]"
-        ).forEach(function (item) {
-            item.classList.toggle(
-                "is-active",
-                item.getAttribute("data-library-view") === initialLibraryView
-            );
-        });
-    }
-
   /*
  * =========================================================
  * LIBRARY AUTHENTICATION
@@ -6641,20 +6574,9 @@ if (
     window.TEXLearnGamification
 ) {
 
-    /*
-     * Gamification is not required to restore a Library personal view.
-     * Initialise it in the background so it cannot delay the return screen.
-     */
-    Promise.resolve().then(function () {
-        return window.TEXLearnGamification.initialise(
-            librarySession
-        );
-    }).catch(function (error) {
-        console.error(
-            "Gamification initialisation failed.",
-            error
-        );
-    });
+    await window.TEXLearnGamification.initialise(
+        librarySession
+    );
 
 }
 
@@ -6665,21 +6587,12 @@ if (
     librarySession.accountType !== "TRIAL"
 ) {
 
-    /*
-     * These datasets are not needed by Reading Progress or Reading History.
-     * Load them in the background instead of blocking the requested view.
-     */
-    Promise.all([
+    await Promise.all([
         loadCustomerFavourites(customerID),
         loadCustomerBookmarks(customerID),
         loadCustomerHighlights(customerID),
         loadCustomerNotes(customerID)
-    ]).catch(function (error) {
-        console.error(
-            "Customer Library data initialisation failed.",
-            error
-        );
-    });
+    ]);
 
 }
 
@@ -6688,11 +6601,43 @@ if (
 renderBookSections();
 
     /*
-     * Restore the requested personal view immediately after the verified
-     * customer identity is available. Unrelated customer datasets and
-     * gamification are deliberately not awaited above.
+     * Restore a personal Library view when returning from reader.html.
+     * The Reader back button returns with #favourites, #progress, or #history.
+     * Browser / phone Back may also reload this URL instead of restoring the
+     * previous document from its back-forward cache, so handle the hash here.
      */
-    if (isInitialPersonalView) {
+    const hashLibraryView =
+        window.location.hash.replace(/^#/, "").toLowerCase();
+
+    let savedReturnView = "";
+    try {
+        savedReturnView =
+            sessionStorage.getItem("texlearn_library_return_view") || "";
+    } catch (error) {
+        console.warn("Unable to read saved personal Library destination.", error);
+    }
+
+    const initialLibraryView =
+        ["favourites", "bookmarks", "progress", "history"].includes(hashLibraryView)
+            ? hashLibraryView
+            : (
+                ["favourites", "bookmarks", "progress", "history"].includes(savedReturnView)
+                    ? savedReturnView
+                    : ""
+            );
+
+    if (initialLibraryView) {
+
+        document.querySelectorAll(
+            ".library-nav-item[data-library-view]"
+        ).forEach(function (item) {
+
+            item.classList.toggle(
+                "is-active",
+                item.getAttribute("data-library-view") === initialLibraryView
+            );
+
+        });
 
         if (initialLibraryView === "progress") {
             await renderReadingProgressView();
@@ -6703,11 +6648,9 @@ renderBookSections();
         }
 
         try {
-            sessionStorage.removeItem(
-                "texlearn_library_return_view"
-            );
+            sessionStorage.removeItem("texlearn_library_return_view");
         } catch (error) {
-            console.warn("Unable to clear the saved Library return view.", error);
+            console.warn("Unable to clear saved personal Library destination.", error);
         }
 
     }
