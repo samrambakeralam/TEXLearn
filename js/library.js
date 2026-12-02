@@ -2914,25 +2914,6 @@ if (
          */
         const params = new URLSearchParams();
 
-        /*
-         * Preserve the originating personal view for both Reader back
-         * navigation and the browser / Android WebView Back button.
-         */
-        const returnView =
-            ["favourites", "progress", "history"].includes(
-                LIBRARY_STATE.personalView
-            )
-                ? LIBRARY_STATE.personalView
-                : "";
-
-        if (returnView) {
-            params.set("returnView", returnView);
-            sessionStorage.setItem(
-                "texlearn_library_return_view",
-                returnView
-            );
-        }
-
         params.set("cid", customerID);
 
         params.set(
@@ -5545,10 +5526,6 @@ const returnView =
 
 if (returnView) {
     params.set("returnView", returnView);
-    sessionStorage.setItem(
-        "texlearn_library_return_view",
-        returnView
-    );
 }
 
 if (customerID) {
@@ -6253,6 +6230,88 @@ function initialiseNavigation() {
     renderCategories();
     initialiseLibraryCategoryCarousel();
 
+    /*
+     * Detect a Reader return before starting any network requests.
+     * Keep the normal Library home hidden while authentication and the
+     * requested personal view are being restored.
+     */
+    const initialLibraryView =
+        window.location.hash.replace(/^#/, "").toLowerCase();
+
+    const isInitialPersonalView =
+        ["favourites", "progress", "history"].includes(
+            initialLibraryView
+        );
+
+    if (isInitialPersonalView) {
+
+        LIBRARY_STATE.personalView =
+            initialLibraryView;
+
+        if (libraryHome) {
+            libraryHome.style.display = "none";
+        }
+
+        if (exploreLibrarySection) {
+            exploreLibrarySection.style.display = "none";
+        }
+
+        if (libraryNotesView) {
+            libraryNotesView.classList.remove("is-active");
+        }
+
+        if (libraryPersonalView) {
+            libraryPersonalView.classList.add("is-active");
+        }
+
+        if (libraryPersonalTitle) {
+            libraryPersonalTitle.textContent =
+                initialLibraryView === "progress"
+                    ? "Reading Progress"
+                    : initialLibraryView === "history"
+                        ? "Reading History"
+                        : "Favourites";
+        }
+
+        const initialEyebrow =
+            document.getElementById("libraryPersonalEyebrow");
+
+        if (initialEyebrow) {
+            initialEyebrow.textContent =
+                initialLibraryView === "progress"
+                    ? "CONTINUE YOUR READING"
+                    : initialLibraryView === "history"
+                        ? "YOUR RECENT READING"
+                        : "YOUR FAVOURITES";
+        }
+
+        if (libraryPersonalGrid) {
+            libraryPersonalGrid.innerHTML = `
+                <div class="library-empty-state">
+                    <i data-lucide="loader-circle"></i>
+                    <p>${
+                        initialLibraryView === "progress"
+                            ? "Restoring your reading progress..."
+                            : initialLibraryView === "history"
+                                ? "Restoring your reading history..."
+                                : "Restoring your favourites..."
+                    }</p>
+                </div>
+            `;
+
+            refreshIcons(libraryPersonalGrid);
+        }
+
+        document.querySelectorAll(
+            ".library-nav-item[data-library-view]"
+        ).forEach(function (item) {
+            item.classList.toggle(
+                "is-active",
+                item.getAttribute("data-library-view") === initialLibraryView
+            );
+        });
+    }
+
   /*
  * =========================================================
  * LIBRARY AUTHENTICATION
@@ -6537,9 +6596,20 @@ if (
     window.TEXLearnGamification
 ) {
 
-    await window.TEXLearnGamification.initialise(
-        librarySession
-    );
+    /*
+     * Gamification is not required to restore a Library personal view.
+     * Initialise it in the background so it cannot delay the return screen.
+     */
+    Promise.resolve().then(function () {
+        return window.TEXLearnGamification.initialise(
+            librarySession
+        );
+    }).catch(function (error) {
+        console.error(
+            "Gamification initialisation failed.",
+            error
+        );
+    });
 
 }
 
@@ -6550,12 +6620,21 @@ if (
     librarySession.accountType !== "TRIAL"
 ) {
 
-    await Promise.all([
+    /*
+     * These datasets are not needed by Reading Progress or Reading History.
+     * Load them in the background instead of blocking the requested view.
+     */
+    Promise.all([
         loadCustomerFavourites(customerID),
         loadCustomerBookmarks(customerID),
         loadCustomerHighlights(customerID),
         loadCustomerNotes(customerID)
-    ]);
+    ]).catch(function (error) {
+        console.error(
+            "Customer Library data initialisation failed.",
+            error
+        );
+    });
 
 }
 
@@ -6564,40 +6643,11 @@ if (
 renderBookSections();
 
     /*
-     * Restore a personal Library view when returning from reader.html.
-     * The Reader back button returns with #favourites, #progress, or #history.
-     * Browser / phone Back may also reload this URL instead of restoring the
-     * previous document from its back-forward cache, so handle the hash here.
+     * Restore the requested personal view immediately after the verified
+     * customer identity is available. Unrelated customer datasets and
+     * gamification are deliberately not awaited above.
      */
-    const savedReturnView =
-        sessionStorage.getItem(
-            "texlearn_library_return_view"
-        ) || "";
-
-    const hashReturnView =
-        window.location.hash.replace(/^#/, "").toLowerCase();
-
-    const initialLibraryView =
-        ["favourites", "progress", "history"].includes(savedReturnView)
-            ? savedReturnView
-            : hashReturnView;
-
-    if (
-        ["favourites", "progress", "history"].includes(
-            initialLibraryView
-        )
-    ) {
-
-        document.querySelectorAll(
-            ".library-nav-item[data-library-view]"
-        ).forEach(function (item) {
-
-            item.classList.toggle(
-                "is-active",
-                item.getAttribute("data-library-view") === initialLibraryView
-            );
-
-        });
+    if (isInitialPersonalView) {
 
         if (initialLibraryView === "progress") {
             await renderReadingProgressView();
@@ -6606,11 +6656,6 @@ renderBookSections();
         } else {
             renderPersonalView(initialLibraryView);
         }
-
-        // Consume the pending destination only after its view has been restored.
-        sessionStorage.removeItem(
-            "texlearn_library_return_view"
-        );
 
     }
 
@@ -6648,57 +6693,6 @@ renderBookSections();
         initialiseLibrary();
 
     }
-
-
-    /*
-     * Android WebView / browser Back can restore the previous Library
-     * document from the back-forward cache without rerunning initialiseLibrary.
-     * In that case, consume the pending personal-view destination on pageshow.
-     */
-    window.addEventListener(
-        "pageshow",
-        async function (event) {
-
-            if (!event.persisted) {
-                return;
-            }
-
-            const returnView =
-                sessionStorage.getItem(
-                    "texlearn_library_return_view"
-                ) || "";
-
-            if (
-                !["favourites", "progress", "history"].includes(returnView)
-            ) {
-                return;
-            }
-
-            document.querySelectorAll(
-                ".library-nav-item[data-library-view]"
-            ).forEach(function (item) {
-
-                item.classList.toggle(
-                    "is-active",
-                    item.getAttribute("data-library-view") === returnView
-                );
-
-            });
-
-            if (returnView === "progress") {
-                await renderReadingProgressView();
-            } else if (returnView === "history") {
-                await renderReadingHistoryView();
-            } else {
-                renderPersonalView(returnView);
-            }
-
-            sessionStorage.removeItem(
-                "texlearn_library_return_view"
-            );
-
-        }
-    );
 
 
     /*
