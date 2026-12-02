@@ -734,140 +734,6 @@ const libraryNotesGrid =
             .replace(/'/g, "&#039;");
     }
 
-
-    
-function showLibrarySessionNotice() {
-
-    // Prevent duplicate notifications
-    if (document.getElementById("texlearnSessionNotice")) {
-        return;
-    }
-
-    const overlay = document.createElement("div");
-
-    overlay.id = "texlearnSessionNotice";
-    overlay.setAttribute("role", "alertdialog");
-    overlay.setAttribute("aria-modal", "true");
-
-    Object.assign(overlay.style, {
-        position: "fixed",
-        inset: "0",
-        zIndex: "100000",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "22px",
-        boxSizing: "border-box",
-        background: "rgba(5, 13, 25, 0.72)",
-        backdropFilter: "blur(5px)",
-        WebkitBackdropFilter: "blur(5px)"
-    });
-
-    const dialog = document.createElement("div");
-
-    Object.assign(dialog.style, {
-        width: "100%",
-        maxWidth: "320px",
-        padding: "20px",
-        boxSizing: "border-box",
-        borderRadius: "16px",
-        background: "linear-gradient(145deg, #0b1d30, #071321)",
-        boxShadow: "0 24px 70px rgba(0,0,0,0.38)",
-        color: "#ffffff",
-        fontFamily: "Inter, Poppins, Arial, sans-serif"
-    });
-
-    dialog.innerHTML = `
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
-
-            <div style="
-                width:38px;height:38px;
-                display:grid;place-items:center;
-                border-radius:14px;
-                background:rgba(35,174,111,0.14);
-                color:#45cf91;
-                font-size:23px;">
-                <i data-lucide="shield-check"></i>
-            </div>
-
-            <div>
-                <div style="font-size:15px;font-weight:750;">
-                    TEXLearn
-                </div>
-                <div style="font-size:9px;font-weight:700;
-                    letter-spacing:1.5px;color:#75bd9b;margin-top:3px;">
-                    LEARNING MODULES
-                </div>
-            </div>
-
-        </div>
-
-        <h2 style="
-            margin:0 0 10px;
-            font-size:18px;
-            line-height:1.25;
-            color:#ffffff;">
-            Session Verification
-        </h2>
-
-        <p style="
-            margin:0 0 18px;
-            color:#c4d0dc;
-            font-size:12.5px;
-            line-height:1.55;">
-            Your library session could not be verified.
-            Please refresh the Library page and try again.
-        </p>
-
-        <div style="display:flex;justify-content:flex-end;gap:12px;">
-
-            <button id="texlearnNoticeClose" style="
-                padding:0 13px;
-                min-height:44px;
-                border:0;
-                background:transparent;
-                color:#b8c6d4;
-                font-weight:600;
-                cursor:pointer;">
-                Not now
-            </button>
-
-            <button id="texlearnNoticeRefresh" style="
-                padding:0 14px;
-                min-height:40px;
-                border:0;
-                border-radius:11px;
-                background:#16834f;
-                color:white;
-                font-size:12px;
-                font-weight:700;
-                cursor:pointer;">
-                Refresh Library
-            </button>
-
-        </div>
-    `;
-
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
-
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-
-    document.getElementById("texlearnNoticeClose")
-        .addEventListener("click", function () {
-            overlay.remove();
-        });
-
-    document.getElementById("texlearnNoticeRefresh")
-        .addEventListener("click", function () {
-            window.location.reload();
-        });
-
-}
-
-
 function showLibraryAccessNotice(code) {
 
     const noticeId = "texlearnLibraryAccessNotice";
@@ -2998,6 +2864,30 @@ catch (error) {
 }
 
 
+function requireVerifiedLibrarySession() {
+
+    const customerID = VERIFIED_LIBRARY_CUSTOMER_ID || "";
+    const persistentSessionToken = localStorage.getItem(
+        "samramba_library_session_token"
+    ) || "";
+
+    if (LIBRARY_ACCESS_ACTIVE && customerID && persistentSessionToken) {
+        return true;
+    }
+
+    // Preserve known backend statuses; a visitor with no login gets ACCESS_REQUIRED.
+    let noticeCode = "ACCESS_REQUIRED";
+    if (libraryAccessFailure && libraryAccessFailure.code) {
+        noticeCode = libraryAccessFailure.code;
+    } else if (librarySession) {
+        noticeCode = "SESSION_INVALID";
+    }
+
+    showLibraryAccessNotice(noticeCode);
+    return false;
+}
+
+
   async function activateCard() {
 
     /*
@@ -3029,29 +2919,18 @@ if (
         }
 
 
-    const customerID =
-            VERIFIED_LIBRARY_CUSTOMER_ID || "";
-
-        const persistentSessionToken =
-            localStorage.getItem(
-                "samramba_library_session_token"
-            ) || "";
-
-        /*
-         * Require a verified Library session
-         * before opening the Reader.
-         */
-        if (!customerID || !persistentSessionToken) {
-            console.error(
-                "Cannot open Reader: verified Library session is missing."
+        /* Require a verified Library session before opening the Reader. */
+        if (!requireVerifiedLibrarySession()) {
+            console.warn(
+                "Reader launch blocked: verified Library session is missing."
             );
-
-           
-showLibrarySessionNotice();
-
-
             return;
         }
+
+        const customerID = VERIFIED_LIBRARY_CUSTOMER_ID || "";
+        const persistentSessionToken = localStorage.getItem(
+            "samramba_library_session_token"
+        ) || "";
 
         /*
          * Build Reader URL using the verified
@@ -5609,6 +5488,14 @@ async function openReadingBook(
             "Readable version not found:",
             bookID,
             versionID
+        );
+        return;
+    }
+
+    // Continue Reading and reading history use the same authentication gate.
+    if (!requireVerifiedLibrarySession()) {
+        console.warn(
+            "Reading-history launch blocked: verified Library session is missing."
         );
         return;
     }
