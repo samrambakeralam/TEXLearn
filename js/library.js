@@ -2355,12 +2355,11 @@ function initialiseLibraryCategoryCarousel() {
 
     }, { passive: true });
 
-    // Keep manual scrolling within the duplicated sets.
-    scroller.addEventListener(
-        "scroll",
-        normalizePosition,
-        { passive: true }
-    );
+   // scroller.addEventListener(
+//     "scroll",
+//     normalizePosition,
+//     { passive: true }
+// );
 
     // Pause when the browser tab is hidden.
     document.addEventListener("visibilitychange", () => {
