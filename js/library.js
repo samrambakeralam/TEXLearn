@@ -5513,6 +5513,21 @@ const persistentSessionToken =
 const params =
     new URLSearchParams();
 
+/*
+ * Remember the personal Library view that launched this book.
+ * The Reader uses this to return to the same list when closed.
+ */
+const returnView =
+    ["favourites", "progress", "history"].includes(
+        LIBRARY_STATE.personalView
+    )
+        ? LIBRARY_STATE.personalView
+        : "";
+
+if (returnView) {
+    params.set("returnView", returnView);
+}
+
 if (customerID) {
     params.set(
         "cid",
@@ -6524,6 +6539,42 @@ if (
 
 
 renderBookSections();
+
+    /*
+     * Restore a personal Library view when returning from reader.html.
+     * The Reader back button returns with #favourites, #progress, or #history.
+     * Browser / phone Back may also reload this URL instead of restoring the
+     * previous document from its back-forward cache, so handle the hash here.
+     */
+    const initialLibraryView =
+        window.location.hash.replace(/^#/, "").toLowerCase();
+
+    if (
+        ["favourites", "progress", "history"].includes(
+            initialLibraryView
+        )
+    ) {
+
+        document.querySelectorAll(
+            ".library-nav-item[data-library-view]"
+        ).forEach(function (item) {
+
+            item.classList.toggle(
+                "is-active",
+                item.getAttribute("data-library-view") === initialLibraryView
+            );
+
+        });
+
+        if (initialLibraryView === "progress") {
+            await renderReadingProgressView();
+        } else if (initialLibraryView === "history") {
+            await renderReadingHistoryView();
+        } else {
+            renderPersonalView(initialLibraryView);
+        }
+
+    }
 
     /*
      * Restore the viewport only after the Library cards have been rendered.

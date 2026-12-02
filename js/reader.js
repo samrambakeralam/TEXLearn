@@ -182,13 +182,32 @@ if (isPrincipalTrial) {
 }
 
 
-    const libraryURL =
-        "library.html" +
-        (
-            libraryParams.toString()
-                ? "?" + libraryParams.toString()
-                : ""
-        );
+    /*
+ * Return to the personal Library view that opened this Reader.
+ * Only recognized view names are accepted from the URL.
+ */
+const requestedReturnView =
+    params.get("returnView") || "";
+
+const returnView =
+    ["favourites", "progress", "history"].includes(
+        requestedReturnView
+    )
+        ? requestedReturnView
+        : "";
+
+const libraryURL =
+    "library.html" +
+    (
+        libraryParams.toString()
+            ? "?" + libraryParams.toString()
+            : ""
+    ) +
+    (
+        returnView
+            ? "#" + returnView
+            : ""
+    );
 
 
     /* =========================================================
