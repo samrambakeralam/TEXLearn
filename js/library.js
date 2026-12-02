@@ -172,24 +172,17 @@ const LibraryAPI = {
 
         }
 
-        if (!response.ok) {
+        if (!response.ok || (result && result.success === false)) {
 
-            throw new Error(
-                result.message ||
+            const error = new Error(
+                (result && result.message) ||
                 "Library API request failed."
             );
 
-        }
+            error.code =
+                (result && result.code) || "VERIFICATION_ERROR";
 
-        if (
-            result &&
-            result.success === false
-        ) {
-
-            throw new Error(
-                result.message ||
-                "Library API request failed."
-            );
+            throw error;
 
         }
 
@@ -395,6 +388,7 @@ const LibraryAPI = {
     let LIBRARY_ACCESS_ACTIVE = false;
     let VERIFIED_LIBRARY_CUSTOMER_ID = "";
     let librarySession = null;
+    let libraryAccessFailure = null;
 
     /*
      * Optional user state hook.
@@ -874,6 +868,106 @@ function showLibrarySessionNotice() {
 }
 
 
+function showLibraryAccessNotice(code) {
+
+    const noticeId = "texlearnLibraryAccessNotice";
+
+    if (document.getElementById(noticeId)) {
+        return;
+    }
+
+    const notices = {
+        ACCESS_REQUIRED: {
+            icon: "lock-keyhole",
+            title: "Unlock Your Learning",
+            message: "You do not currently have an active TEXLearn membership. Visit our website to explore access options.",
+            action: "Explore Membership"
+        },
+        ACCESS_REVOKED: {
+            icon: "shield-alert",
+            title: "Library Access Revoked",
+            message: "Your previous Library access is no longer active. If you believe this is an error, please contact TEXLearn support.",
+            action: "Refresh Library"
+        },
+        ACCESS_EXPIRED: {
+            icon: "calendar-clock",
+            title: "Your Access Has Expired",
+            message: "Your TEXLearn membership period has ended. Visit our website to review available access options.",
+            action: "View Access Options"
+        },
+        SESSION_INVALID: {
+            icon: "shield-check",
+            title: "Session Verification",
+            message: "Your Library session is no longer valid. Refresh the Library page and sign in again using your access link if needed.",
+            action: "Refresh Library"
+        },
+        VERIFICATION_ERROR: {
+            icon: "cloud-alert",
+            title: "Unable to Verify Access",
+            message: "We could not verify your Library access right now. This may be temporary. Please try again shortly.",
+            action: "Try Again"
+        }
+    };
+
+    const notice = notices[code] || notices.VERIFICATION_ERROR;
+    const overlay = document.createElement("div");
+    overlay.id = noticeId;
+    overlay.setAttribute("role", "alertdialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:rgba(5,12,24,0.82);backdrop-filter:blur(6px);";
+
+    const dialog = document.createElement("div");
+    dialog.style.cssText = "width:100%;max-width:380px;padding:26px 24px;border:1px solid rgba(255,255,255,0.12);border-radius:20px;background:#101e32;color:#fff;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.4);font-family:Inter,Poppins,Arial,sans-serif;";
+
+    const icon = document.createElement("div");
+    icon.style.cssText = "width:50px;height:50px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(22,131,79,0.18);color:#35c982;font-size:24px;";
+    icon.innerHTML = '<i data-lucide="' + notice.icon + '"></i>';
+
+    const title = document.createElement("h2");
+    title.textContent = notice.title;
+    title.style.cssText = "margin:0 0 12px;font-size:21px;font-weight:750;color:#fff;";
+
+    const message = document.createElement("p");
+    message.textContent = notice.message;
+    message.style.cssText = "margin:0 0 22px;font-size:14px;line-height:1.7;color:#c3cedb;";
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;flex-direction:column;gap:9px;";
+
+    const primary = document.createElement("button");
+    primary.type = "button";
+    primary.textContent = notice.action;
+    primary.style.cssText = "width:100%;min-height:46px;border:0;border-radius:12px;background:#16834f;color:#fff;font-size:14px;font-weight:700;cursor:pointer;";
+
+    if (code === "ACCESS_REQUIRED" || code === "ACCESS_EXPIRED") {
+        primary.addEventListener("click", function () {
+            window.location.href = "https://texlearn.in";
+        });
+    } else {
+        primary.addEventListener("click", function () {
+            window.location.reload();
+        });
+    }
+
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.textContent = "Not now";
+    dismiss.style.cssText = "width:100%;min-height:42px;border:0;background:transparent;color:#b8c6d4;font-size:13px;font-weight:600;cursor:pointer;";
+    dismiss.addEventListener("click", function () {
+        overlay.remove();
+    });
+
+    actions.append(primary, dismiss);
+    dialog.append(icon, title, message, actions);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+    }
+}
+
+
 function showAndroidPurchaseNotice() {
 
     // Prevent multiple notices from appearing.
@@ -1091,144 +1185,91 @@ async function createLibrarySession(
     persistentSessionToken
 ) {
 
-    /*
-     * Returning customer:
-     *
-     * Use the persistent session token already
-     * stored in this browser.
-     */
-    if (persistentSessionToken) {
-
-        try {
-
-       const data =
-    await LibraryAPI.request(
-        "session",
-        {
-            sessionToken:
-                persistentSessionToken
-        }
-    );
-
-            if (
-                data &&
-                data.success === true &&
-                data.authenticated === true &&
-                data.sessionToken
-            ) {
-
-                return data;
-
-            }
-
-            console.warn(
-                "Persistent Library session is not valid.",
-                data
-            );
-
-            return null;
-
-        } catch (error) {
-
-            console.error(
-                "Persistent Library session request failed.",
-                error
-            );
-
-            return null;
-
-        }
-
-    }
-
-
-    /*
-     * First-time authentication:
-     *
-     * Requires BOTH:
-     *
-     * customerID
-     * accessToken
-     *
-     * Customer ID alone is never sufficient.
-     */
-    if (
-        !customerID ||
-        !accessToken
-    ) {
-
-        return null;
-
-    }
-
+    const terminalAccessCodes = [
+        "ACCESS_REQUIRED",
+        "ACCESS_REVOKED",
+        "ACCESS_EXPIRED",
+        "SESSION_INVALID"
+    ];
 
     try {
 
-      const data =
-    await LibraryAPI.request(
-        "session",
-        {
-            customerID:
-                customerID,
+        let data;
 
-            accessToken:
-                accessToken
+        if (persistentSessionToken) {
+            data = await LibraryAPI.request(
+                "session",
+                {
+                    sessionToken: persistentSessionToken
+                }
+            );
+        } else {
+            if (!customerID || !accessToken) {
+                return null;
+            }
+
+            data = await LibraryAPI.request(
+                "session",
+                {
+                    customerID: customerID,
+                    accessToken: accessToken
+                }
+            );
         }
-    );
 
         if (
             !data ||
             data.success !== true ||
+            data.authenticated !== true ||
             !data.sessionToken
         ) {
+            const failure = {
+                success: false,
+                code: (data && data.code) || "VERIFICATION_ERROR",
+                message: (data && data.message) || "Library access could not be verified."
+            };
 
-            console.warn(
-                "Library authentication failed.",
-                data
-            );
+            console.warn("Library authentication was not successful.", data);
 
-            return null;
+            if (terminalAccessCodes.includes(failure.code)) {
+                localStorage.removeItem("samramba_library_session_token");
+            }
 
+            return failure;
         }
 
-
-        /*
-         * Store the persistent session token
-         * on the TEXLearn / GitHub Pages origin.
-         */
+        // Persist the verified session token and customer identity.
         localStorage.setItem(
             "samramba_library_session_token",
             data.sessionToken
         );
 
-
-        /*
-         * Store Customer ID locally as an
-         * identity reference, not as authentication.
-         */
         if (data.customerID) {
-
             localStorage.setItem(
                 "texlearn_customer_id",
                 data.customerID
             );
-
         }
-
 
         return data;
 
     } catch (error) {
 
-        console.error(
-            "Library authentication request failed.",
-            error
-        );
+        const code = error.code || "VERIFICATION_ERROR";
 
-        return null;
+        console.error("Library session request failed.", error);
 
+        if (terminalAccessCodes.includes(code)) {
+            localStorage.removeItem("samramba_library_session_token");
+        }
+
+        return {
+            success: false,
+            authenticated: false,
+            code: code,
+            message: error.message || "Library access could not be verified."
+        };
     }
-
 }
 
 
@@ -2960,38 +3001,19 @@ catch (error) {
   async function activateCard() {
 
     /*
-     * Android purchase guidance for first-time visitors.
-     */
-    const isAndroidApp =
-        navigator.userAgent.includes("TEXLearnAndroid/");
+ * Android purchase guidance for users without active access.
+ */
+const isAndroidApp =
+    navigator.userAgent.includes("TEXLearnAndroid/");
 
-    if (
-        isAndroidApp &&
-        book.isLocked &&
-        !LIBRARY_ACCESS_ACTIVE
-    ) {
-
-                const currentUrlParams =
-            new URLSearchParams(window.location.search);
-
-        const hasExistingCredentials =
-            Boolean(
-                localStorage.getItem("texlearn_customer_id") ||
-                localStorage.getItem("samramba_library_session_token") ||
-                currentUrlParams.get("cid") ||
-                currentUrlParams.get("t") ||
-                currentUrlParams.get("trialToken")
-            );
-
-        if (hasExistingCredentials) {
-            showLibrarySessionNotice();
-        } else {
-            showAndroidPurchaseNotice();
-        }
-
-        return;
-
-        }
+if (
+    isAndroidApp &&
+    book.isLocked &&
+    !LIBRARY_ACCESS_ACTIVE
+) {
+    showAndroidPurchaseNotice();
+    return;
+}
 
     async function openSelectedVersion(version) {
 
@@ -6379,6 +6401,7 @@ if (urlCustomerID) {
  * Create / validate Library session.
  */
 librarySession = null;
+libraryAccessFailure = null;
 
 
 /*
@@ -6448,12 +6471,18 @@ if (
     accessToken
 ) {
 
-    librarySession =
+    const emailSessionResult =
         await createLibrarySession(
             customerID,
             accessToken,
             null
         );
+
+    if (emailSessionResult && emailSessionResult.success === true) {
+        librarySession = emailSessionResult;
+    } else if (emailSessionResult) {
+        libraryAccessFailure = emailSessionResult;
+    }
 
 }
 
@@ -6478,12 +6507,18 @@ if (
 ) {
 
 
-    librarySession =
+    const returningSessionResult =
         await createLibrarySession(
             null,
             null,
             persistentSessionToken
         );
+
+    if (returningSessionResult && returningSessionResult.success === true) {
+        librarySession = returningSessionResult;
+    } else if (returningSessionResult) {
+        libraryAccessFailure = returningSessionResult;
+    }
 
 }
 
@@ -6555,6 +6590,10 @@ if (
 
 }
 
+}
+
+if (libraryAccessFailure) {
+    showLibraryAccessNotice(libraryAccessFailure.code);
 }
 
 /*
