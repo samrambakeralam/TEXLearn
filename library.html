@@ -9,6 +9,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/library.css">
+<script>
+(function () {
+    var view = window.location.hash.replace(/^#/, "").toLowerCase();
+    if (["favourites", "progress", "history"].includes(view)) {
+        document.documentElement.classList.add("texlearn-personal-return");
+        document.documentElement.setAttribute("data-texlearn-return-view", view);
+    }
+})();
+</script>
+<style>
+html.texlearn-personal-return #libraryHome,
+html.texlearn-personal-return #explore-library { display: none !important; }
+html.texlearn-personal-return #libraryPersonalView {
+    display: block !important;
+    visibility: visible !important;
+}
+</style>
+
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -211,7 +229,12 @@
     <div
         class="library-book-grid"
         id="libraryPersonalGrid"
-    ></div>
+    >
+        <div class="library-empty-state">
+            <i data-lucide="loader-circle"></i>
+            <p>Restoring your Library...</p>
+        </div>
+    </div>
 </section>
 
 <section
@@ -282,6 +305,29 @@
 document.addEventListener(
     "DOMContentLoaded",
     function () {
+
+        var returnView = document.documentElement.getAttribute(
+            "data-texlearn-return-view"
+        );
+        if (returnView) {
+            var config = {
+                favourites: ["Favourites", "YOUR FAVOURITES", "Restoring your favourites..."],
+                progress: ["Reading Progress", "CONTINUE YOUR READING", "Restoring your reading progress..."],
+                history: ["Reading History", "YOUR RECENT READING", "Restoring your reading history..."]
+            }[returnView];
+
+            if (config) {
+                var title = document.getElementById("libraryPersonalTitle");
+                var eyebrow = document.getElementById("libraryPersonalEyebrow");
+                var grid = document.getElementById("libraryPersonalGrid");
+                if (title) title.textContent = config[0];
+                if (eyebrow) eyebrow.textContent = config[1];
+                if (grid) {
+                    grid.innerHTML = '<div class="library-empty-state"><i data-lucide="loader-circle"></i><p>' +
+                        config[2] + '</p></div>';
+                }
+            }
+        }
 
         document.body.classList.add(
             "library-page-transition"
