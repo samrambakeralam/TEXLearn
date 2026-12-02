@@ -2914,6 +2914,25 @@ if (
          */
         const params = new URLSearchParams();
 
+        /*
+         * Preserve the originating personal view for both Reader back
+         * navigation and the browser / Android WebView Back button.
+         */
+        const returnView =
+            ["favourites", "progress", "history"].includes(
+                LIBRARY_STATE.personalView
+            )
+                ? LIBRARY_STATE.personalView
+                : "";
+
+        if (returnView) {
+            params.set("returnView", returnView);
+            sessionStorage.setItem(
+                "texlearn_library_return_view",
+                returnView
+            );
+        }
+
         params.set("cid", customerID);
 
         params.set(
@@ -5526,6 +5545,10 @@ const returnView =
 
 if (returnView) {
     params.set("returnView", returnView);
+    sessionStorage.setItem(
+        "texlearn_library_return_view",
+        returnView
+    );
 }
 
 if (customerID) {
@@ -6546,8 +6569,18 @@ renderBookSections();
      * Browser / phone Back may also reload this URL instead of restoring the
      * previous document from its back-forward cache, so handle the hash here.
      */
-    const initialLibraryView =
+    const savedReturnView =
+        sessionStorage.getItem(
+            "texlearn_library_return_view"
+        ) || "";
+
+    const hashReturnView =
         window.location.hash.replace(/^#/, "").toLowerCase();
+
+    const initialLibraryView =
+        ["favourites", "progress", "history"].includes(savedReturnView)
+            ? savedReturnView
+            : hashReturnView;
 
     if (
         ["favourites", "progress", "history"].includes(
@@ -6573,6 +6606,11 @@ renderBookSections();
         } else {
             renderPersonalView(initialLibraryView);
         }
+
+        // Consume the pending destination only after its view has been restored.
+        sessionStorage.removeItem(
+            "texlearn_library_return_view"
+        );
 
     }
 
@@ -6610,6 +6648,57 @@ renderBookSections();
         initialiseLibrary();
 
     }
+
+
+    /*
+     * Android WebView / browser Back can restore the previous Library
+     * document from the back-forward cache without rerunning initialiseLibrary.
+     * In that case, consume the pending personal-view destination on pageshow.
+     */
+    window.addEventListener(
+        "pageshow",
+        async function (event) {
+
+            if (!event.persisted) {
+                return;
+            }
+
+            const returnView =
+                sessionStorage.getItem(
+                    "texlearn_library_return_view"
+                ) || "";
+
+            if (
+                !["favourites", "progress", "history"].includes(returnView)
+            ) {
+                return;
+            }
+
+            document.querySelectorAll(
+                ".library-nav-item[data-library-view]"
+            ).forEach(function (item) {
+
+                item.classList.toggle(
+                    "is-active",
+                    item.getAttribute("data-library-view") === returnView
+                );
+
+            });
+
+            if (returnView === "progress") {
+                await renderReadingProgressView();
+            } else if (returnView === "history") {
+                await renderReadingHistoryView();
+            } else {
+                renderPersonalView(returnView);
+            }
+
+            sessionStorage.removeItem(
+                "texlearn_library_return_view"
+            );
+
+        }
+    );
 
 
     /*
