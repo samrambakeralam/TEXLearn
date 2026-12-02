@@ -874,6 +874,131 @@ function showLibrarySessionNotice() {
 }
 
 
+function showAndroidPurchaseNotice() {
+
+    // Prevent multiple notices from appearing.
+    if (document.getElementById("texlearnAndroidPurchaseNotice")) {
+        return;
+    }
+
+    const overlay = document.createElement("div");
+
+    overlay.id = "texlearnAndroidPurchaseNotice";
+
+    overlay.style.cssText = `
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:20px;
+        background:rgba(5,12,24,0.82);
+        backdrop-filter:blur(6px);
+    `;
+
+    overlay.innerHTML = `
+        <div role="dialog"
+             aria-modal="true"
+             aria-labelledby="texlearnAndroidPurchaseTitle"
+             style="
+                width:100%;
+                max-width:380px;
+                padding:28px 24px;
+                border:1px solid rgba(255,255,255,0.12);
+                border-radius:20px;
+                background:#101e32;
+                color:#ffffff;
+                text-align:center;
+                box-shadow:0 20px 60px rgba(0,0,0,0.4);
+             ">
+
+            <div style="
+                width:52px;
+                height:52px;
+                margin:0 auto 18px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                border-radius:16px;
+                background:rgba(22,131,79,0.18);
+                color:#35c982;
+                font-size:25px;
+            ">
+                <i data-lucide="book-open"></i>
+            </div>
+
+            <h2 id="texlearnAndroidPurchaseTitle"
+                style="
+                    margin:0 0 12px;
+                    font-size:22px;
+                    font-weight:750;
+                    color:#ffffff;
+                ">
+                Unlock Your Learning
+            </h2>
+
+            <p style="
+                margin:0 0 10px;
+                font-size:15px;
+                font-weight:650;
+                color:#35c982;
+            ">
+                This book is waiting for you!
+            </p>
+
+            <p style="
+                margin:0 0 12px;
+                font-size:14px;
+                line-height:1.7;
+                color:#c3cedb;
+            ">
+                Get full access to this book with a TEXLearn membership.
+            </p>
+
+            <p style="
+                margin:0 0 24px;
+                font-size:13px;
+                line-height:1.6;
+                color:#aab8c8;
+            ">
+                Membership and purchases are available through our website.
+                <br>
+                <strong style="color:#ffffff;">texlearn.in</strong>
+            </p>
+
+            <button type="button"
+                    id="texlearnAndroidPurchaseDismiss"
+                    style="
+                        width:100%;
+                        min-height:46px;
+                        border:0;
+                        border-radius:12px;
+                        background:#16834f;
+                        color:#ffffff;
+                        font-size:14px;
+                        font-weight:700;
+                        cursor:pointer;
+                    ">
+                Got it
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+
+    document.getElementById("texlearnAndroidPurchaseDismiss")
+        .addEventListener("click", function () {
+            overlay.remove();
+        });
+
+}
+
 
     function refreshIcons(root = document) {
 
@@ -2834,6 +2959,40 @@ catch (error) {
 
   async function activateCard() {
 
+    /*
+     * Android purchase guidance for first-time visitors.
+     */
+    const isAndroidApp =
+        navigator.userAgent.includes("TEXLearnAndroid/");
+
+    if (
+        isAndroidApp &&
+        book.isLocked &&
+        !LIBRARY_ACCESS_ACTIVE
+    ) {
+
+                const currentUrlParams =
+            new URLSearchParams(window.location.search);
+
+        const hasExistingCredentials =
+            Boolean(
+                localStorage.getItem("texlearn_customer_id") ||
+                localStorage.getItem("samramba_library_session_token") ||
+                currentUrlParams.get("cid") ||
+                currentUrlParams.get("t") ||
+                currentUrlParams.get("trialToken")
+            );
+
+        if (hasExistingCredentials) {
+            showLibrarySessionNotice();
+        } else {
+            showAndroidPurchaseNotice();
+        }
+
+        return;
+
+        }
+
     async function openSelectedVersion(version) {
 
         if (!version) {
@@ -3176,7 +3335,7 @@ showLibrarySessionNotice();
         "button";
 
     closeButton.textContent =
-        "×";
+         "\u00D7";
 
     closeButton.setAttribute(
         "aria-label",
