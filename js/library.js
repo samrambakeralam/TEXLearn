@@ -4742,23 +4742,21 @@ function initialiseSectionViewAllHistory() {
         exploreLibrarySection.style.display = "";
     }
 
-  if (libraryPersonalView) {
-    libraryPersonalView.classList.remove(
-        "is-active"
-    );
-}
+  /*
+     * A personal view must be fully deactivated before normal Library
+     * sections can become visible and receive anchor navigation.
+     */
+    if (libraryPersonalView) {
+        libraryPersonalView.classList.remove(
+            "is-active"
+        );
+    }
 
     if (libraryNotesView) {
         libraryNotesView.classList.remove(
             "is-active"
         );
     }
-
-    if (libraryPersonalView) {
-    libraryPersonalView.classList.add(
-        "is-active"
-    );
-}
 
     renderBookSections();
 }
@@ -6153,6 +6151,28 @@ function initialiseNavigation() {
 
                         showLibraryHome();
 
+                    } else {
+                        /*
+                         * Also refresh the standard Library sections when
+                         * switching between normal sidebar destinations.
+                         */
+                        if (libraryHome) {
+                            libraryHome.style.display = "";
+                        }
+
+                        if (exploreLibrarySection) {
+                            exploreLibrarySection.style.display = "";
+                        }
+
+                        if (libraryPersonalView) {
+                            libraryPersonalView.classList.remove("is-active");
+                        }
+
+                        if (libraryNotesView) {
+                            libraryNotesView.classList.remove("is-active");
+                        }
+
+                        renderBookSections();
                     }
 
                 }
