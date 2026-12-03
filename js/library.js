@@ -748,7 +748,8 @@ function showLibraryAccessNotice(code) {
         ACCESS_REQUIRED: {
             icon: "lock-keyhole",
             title: "Unlock Your Learning",
-            message: "This book is waiting for you! Get full access to it with a TEXLearn membership. Explore our learning plans and take the next step in your learning journey.",
+            subtitle: "This book is waiting for you!",
+            message: "Get full access to this book with a TEXLearn membership. Explore our learning plans and take the next step in your learning journey.",
             action: "Access Now"
         },
         ACCESS_REVOKED: {
@@ -795,6 +796,13 @@ function showLibraryAccessNotice(code) {
     title.textContent = notice.title;
     title.style.cssText = "margin:0 0 12px;font-size:21px;font-weight:750;color:#fff;";
 
+    if (notice.subtitle) {
+        const subtitle = document.createElement("p");
+        subtitle.textContent = notice.subtitle;
+        subtitle.style.cssText = "margin:0 0 18px;font-size:15px;line-height:1.5;font-weight:700;color:#35c982;";
+        dialog.appendChild(subtitle);
+    }
+
     const message = document.createElement("p");
     message.textContent = notice.message;
     message.style.cssText = "margin:0 0 22px;font-size:14px;line-height:1.7;color:#c3cedb;";
@@ -833,7 +841,11 @@ function showLibraryAccessNotice(code) {
     });
 
     actions.append(primary, dismiss);
-    dialog.append(icon, title, message, actions);
+    dialog.append(icon, title);
+    if (notice.subtitle) {
+        dialog.appendChild(dialog.querySelector("p"));
+    }
+    dialog.append(message, actions);
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
 
