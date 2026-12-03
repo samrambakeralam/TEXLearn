@@ -748,8 +748,8 @@ function showLibraryAccessNotice(code) {
         ACCESS_REQUIRED: {
             icon: "lock-keyhole",
             title: "Unlock Your Learning",
-            message: "You do not currently have an active TEXLearn membership. Visit our website to explore access options.",
-            action: "Explore Membership"
+            message: "This book is waiting for you! Get full access to it with a TEXLearn membership. Explore our learning plans and take the next step in your learning journey.",
+            action: "Access Now"
         },
         ACCESS_REVOKED: {
             icon: "shield-alert",
@@ -809,7 +809,7 @@ function showLibraryAccessNotice(code) {
 
     if (code === "ACCESS_REQUIRED" || code === "ACCESS_EXPIRED") {
         primary.addEventListener("click", function () {
-            window.location.href = "https://texlearn.in";
+            window.location.href = "registration.html";
         });
     } else {
         primary.addEventListener("click", function () {
@@ -823,6 +823,13 @@ function showLibraryAccessNotice(code) {
     dismiss.style.cssText = "width:100%;min-height:42px;border:0;background:transparent;color:#b8c6d4;font-size:13px;font-weight:600;cursor:pointer;";
     dismiss.addEventListener("click", function () {
         overlay.remove();
+    });
+
+    // Close the notice when the visitor clicks the backdrop outside the dialog.
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+            overlay.remove();
+        }
     });
 
     actions.append(primary, dismiss);
