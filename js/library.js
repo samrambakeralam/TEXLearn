@@ -2962,6 +2962,40 @@ if (
          */
         const params = new URLSearchParams();
 
+        /*
+         * Preserve the personal Library view that launched this book.
+         * This is the version-selection launch path used by Library cards.
+         */
+        const hashReturnView =
+            window.location.hash.replace(/^#/, "").toLowerCase();
+
+        const returnView =
+            ["favourites", "bookmarks", "progress", "history"].includes(
+                LIBRARY_STATE.personalView
+            )
+                ? LIBRARY_STATE.personalView
+                : (
+                    ["favourites", "bookmarks", "progress", "history"].includes(hashReturnView)
+                        ? hashReturnView
+                        : ""
+                );
+
+        if (returnView) {
+            try {
+                sessionStorage.setItem(
+                    "texlearn_library_return_view",
+                    returnView
+                );
+            } catch (error) {
+                console.warn(
+                    "Unable to preserve personal Library destination.",
+                    error
+                );
+            }
+
+            params.set("returnView", returnView);
+        }
+
         params.set("cid", customerID);
 
         params.set(
