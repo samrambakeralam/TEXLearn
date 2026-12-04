@@ -335,11 +335,17 @@ async function recoverNativePayment(session, paymentButton) {
 
                 const result = await response.json();
 
-                console.log(
-                    "Native payment recovery:",
-                    attempt,
-                    result
-                );
+                // Recovery responses can contain accessToken; log status only.
+                console.log("Native payment recovery status:", {
+                    attempt: attempt,
+                    success: result.success === true,
+                    paid: result.paid === true,
+                    paymentConfirmed: result.paymentConfirmed === true,
+                    postPaymentTasksQueued:
+                        result.postPaymentTasksQueued === true,
+                    postPaymentQueueRecoveryRequired:
+                        result.postPaymentQueueRecoveryRequired === true
+                });
 
                 // ------------------------------------
                 // PAYMENT ALREADY CONFIRMED
@@ -1213,7 +1219,16 @@ async function recoverBrowserPayment(session) {
             window.__texlearnLastRecoveryMessage =
                 result.message || "No message returned by server";
 
-            console.log("PAYMENT RECOVERY SERVER RESPONSE:", result);
+            // Never log the full recovery response: it can contain accessToken.
+            console.log("Payment recovery status:", {
+                success: result.success === true,
+                paid: result.paid === true,
+                paymentConfirmed: result.paymentConfirmed === true,
+                postPaymentTasksQueued:
+                    result.postPaymentTasksQueued === true,
+                postPaymentQueueRecoveryRequired:
+                    result.postPaymentQueueRecoveryRequired === true
+            });
 
             logBrowserPaymentEvent("RECOVERY_RESPONSE", {
                 attempt,
@@ -1743,7 +1758,15 @@ async function verifyPayment(response, session, paymentButton) {
 
         const result = await apiResponse.json();
 
-        console.log("Payment verification result:", result);
+        // Never log the full verification response: it contains accessToken.
+        console.log("Payment verification status:", {
+            success: result.success === true,
+            paymentConfirmed: result.paymentConfirmed === true,
+            postPaymentTasksQueued: result.postPaymentTasksQueued === true,
+            postPaymentQueueRecoveryRequired:
+                result.postPaymentQueueRecoveryRequired === true,
+            recovered: result.recovered === true
+        });
 
         if (!apiResponse.ok || !result.success) {
             throw new Error(
