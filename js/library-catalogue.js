@@ -113,9 +113,7 @@
      */
 
     const LIBRARY_API_URL =
-        "https://script.google.com/macros/s/" +
-        "AKfycbzQFLeWMQAX7gbedsu859N8nEZnGoAFinj4dn1JgpX0La7GSy-2xGHK38MdjcHM2ckk/" +
-        "exec";
+    "https://texlearn-library-worker-dev.samrambakerala.workers.dev/api/books";
 
 
     /*
@@ -1017,7 +1015,8 @@ description:
      * JSONP avoids depending on normal cross-origin fetch.
      */
 
-   async function loadLibraryCatalogue() {
+
+async function loadLibraryCatalogue() {
 
     console.log(
         "LIBRARY CATALOGUE REQUEST START:",
@@ -1026,104 +1025,59 @@ description:
 
     try {
 
-     const callbackName =
-    "samrambaLibraryCatalogueCallback_" +
-    Date.now();
-
-const script =
-    document.createElement("script");
-
-const requestURL =
-    LIBRARY_API_URL +
-    "?action=librarycatalogue" +
-    "&callback=" +
-    encodeURIComponent(callbackName);
-
-window[callbackName] =
-    function (result) {
-
-        try {
-
-            console.log(
-                "LIBRARY CATALOGUE RESPONSE RECEIVED:",
-                new Date().toISOString(),
-                result
-            );
-
-            if (
-                !result ||
-                result.success !== true
-            ) {
-
-                throw new Error(
-                    result &&
-                    result.message
-                        ? result.message
-                        : "Unable to load the Library catalogue."
-                );
-
+        const response = await fetch(
+            LIBRARY_API_URL,
+            {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json"
+                }
             }
-
-            receiveLibraryCatalogue(
-                result
-            );
-
-        } finally {
-
-            delete window[callbackName];
-
-            if (script.parentNode) {
-
-                script.parentNode.removeChild(
-                    script
-                );
-
-            }
-
-        }
-
-    };
-
-script.src =
-    requestURL;
-
-script.async = true;
-
-script.onerror =
-    function () {
-
-        delete window[callbackName];
-
-        if (script.parentNode) {
-
-            script.parentNode.removeChild(
-                script
-            );
-
-        }
-
-        console.error(
-            "SAMRAMBA Library catalogue could not be loaded."
         );
 
-    };
+        if (!response.ok) {
 
-document.head.appendChild(
-    script
-);
+            throw new Error(
+                `Library API returned HTTP ${response.status}`
+            );
 
-return;
+        }
+
+        const result = await response.json();
+
+        console.log(
+            "LIBRARY CATALOGUE RESPONSE RECEIVED:",
+            new Date().toISOString(),
+            {
+                count: result.count
+            }
+        );
+
+        if (
+            !result ||
+            result.success !== true ||
+            !Array.isArray(result.books)
+        ) {
+
+            throw new Error(
+                "Invalid Library catalogue API response."
+            );
+
+        }
+
+        receiveLibraryCatalogue(result);
 
     } catch (error) {
 
         console.error(
-            "SAMRAMBA Library catalogue could not be loaded:",
+            "TEXLearn Library catalogue could not be loaded:",
             error
         );
 
     }
 
 }
+
 
 
     /* =========================================================
