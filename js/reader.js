@@ -1590,9 +1590,8 @@ if (!preview && !isPrincipalTrial) {
 
             if (!data) {
 
-    const url =
-        LIBRARY_API_URL +
-        "?action=librarycatalogue";
+   const url =
+    "https://texlearn-library-worker-dev.samrambakerala.workers.dev/api/books";
 
     const response =
         await fetch(url);
@@ -1608,9 +1607,10 @@ if (!preview && !isPrincipalTrial) {
     data =
         await response.json();
 
-        console.log(
-    "CATALOGUE FETCHED:",
+ console.log(
+    "CATALOGUE FETCHED FROM CLOUDFLARE:",
     data.success,
+    data.count,
     data.books ? data.books.length : 0
 );
 

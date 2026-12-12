@@ -6,7 +6,7 @@
    - Single source of truth for Library book metadata
    - Data-driven rendering for Library Home
    - Designed to scale from prototype to 500+ books
-   - Google Sheet is now the catalogue source
+   - Neon PostgreSQL is the catalogue source
    - Keeps catalogue data separate from user activity data
 
    IMPORTANT:
@@ -98,19 +98,18 @@
        02. LIVE BOOK CATALOGUE
     ========================================================= */
 
-    /*
-     * Google Sheet tab:
-     *
-     *     LIBRARY_CATALOGUE
-     *
-     * is now the single source of truth.
-     *
-     * Apps Script returns the catalogue as JSONP so this
-     * static Library page can load the data.
-     *
-     * Actual reader content is NOT loaded here.
-     * Only catalogue metadata is returned.
-     */
+ /*
+ * Cloudflare Worker API:
+ *
+ *     /api/books
+ *
+ * Neon PostgreSQL is the single source of truth.
+ *
+ * The Worker returns catalogue metadata as JSON.
+ *
+ * Actual reader content is NOT loaded here.
+ * Only catalogue metadata is returned.
+ */
 
     const LIBRARY_API_URL =
     "https://texlearn-library-worker-dev.samrambakerala.workers.dev/api/books";
@@ -123,7 +122,7 @@
      * initialization.
      *
      * We therefore populate this SAME array after the
-     * Google Sheet response arrives rather than replacing
+     * Cloudflare Worker response arrives rather than replacing
      * it with another array.
      */
 
@@ -135,7 +134,7 @@
     ========================================================= */
 
     /*
-     * Google Sheets stores human-readable category names:
+     * Catalogue records may contain human-readable category names:
      *
      *     Money
      *     Entrepreneurship
@@ -490,7 +489,7 @@
     ========================================================= */
 
     /*
-     * Google Sheet:
+     * Catalogue record:
      *
      *     book-001.webp
      *
@@ -538,7 +537,7 @@
     ========================================================= */
 
     /*
-     * Convert one Apps Script book record into the exact
+     * Convert one Worker API book record into the exact
      * structure expected by library.js.
      */
 
@@ -740,8 +739,8 @@ description:
     ========================================================= */
 
     /*
-     * This function receives the JSONP response from
-     * Google Apps Script.
+     * This function receives the JSON response from
+     * the Cloudflare Worker API.
      */
 
     function receiveLibraryCatalogue(response) {
@@ -767,7 +766,7 @@ description:
 
 
     /*
-     * Normalize every book received from Google Sheets.
+     * Normalize every book received from the Worker API.
      */
 
     const normalizedBooks =
@@ -1008,12 +1007,12 @@ description:
    07. LIBRARY CATALOGUE LOADER
 ========================================================= */
 
-    /*
-     * Google Apps Script is being accessed from the static
-     * Library website.
-     *
-     * JSONP avoids depending on normal cross-origin fetch.
-     */
+   /*
+ * Fetch catalogue metadata from the Cloudflare Worker.
+ *
+ * The Worker API returns JSON through a standard
+ * cross-origin fetch request.
+ */
 
 
 async function loadLibraryCatalogue() {
@@ -1429,10 +1428,9 @@ async function loadLibraryCatalogue() {
     ========================================================= */
 
     /*
-     * Start loading the Google Sheet catalogue.
-     *
-     * The array is initially empty and is populated when
-     * Apps Script responds.
+    * Start loading the live Library catalogue.
+    * The array is initially empty and is populated when
+    * the Cloudflare Worker responds.
      */
 
     loadLibraryCatalogue();
