@@ -4250,16 +4250,29 @@ saveNoteButton.addEventListener(
         }
 
 
-        const currentPage =
+         const currentPage =
             pages[currentPageIndex]
                 ? pages[currentPageIndex].page
                 : currentPageIndex + 1;
 
 
+        const noteCustomerID =
+            customerID || "";
+
+        const noteID =
+            "note-" + Date.now();
+
+
         notes.push({
 
+            noteID:
+                noteID,
+
+            customerID:
+                noteCustomerID,
+
             text:
-    panel.dataset.noteSelectedText || "",
+                panel.dataset.noteSelectedText || "",
 
             note:
                 noteText,
@@ -4273,18 +4286,15 @@ saveNoteButton.addEventListener(
             page:
                 currentPage,
 
+            syncStatus:
+                noteCustomerID && !isPrincipalTrial
+                    ? "pending"
+                    : "local_only",
+
             createdAt:
                 new Date().toISOString()
 
         });
-
-
-const noteCustomerID =
-    customerID || "";
-
-const noteID =
-    "note-" +
-    Date.now();
 
 
         try {
@@ -4352,6 +4362,16 @@ const noteID =
             data.success !== true
         ) {
 
+            const failedNote =
+                notes.find(
+                    item =>
+                        item.noteID === noteID
+                );
+
+            if (failedNote) {
+                failedNote.syncStatus = "failed";
+            }
+
             console.warn(
                 "Note could not be synced.",
                 data
@@ -4359,6 +4379,16 @@ const noteID =
 
         }
         else {
+
+            const syncedNote =
+                notes.find(
+                    item =>
+                        item.noteID === noteID
+                );
+
+            if (syncedNote) {
+                syncedNote.syncStatus = "synced";
+            }
 
             console.log(
                 "Note synced:",
@@ -4368,6 +4398,11 @@ const noteID =
             );
 
         }
+
+        localStorage.setItem(
+            "samramba_library_notes",
+            JSON.stringify(notes)
+        );
 
     }
     catch (error) {
