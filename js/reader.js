@@ -1591,7 +1591,7 @@ if (!preview && !isPrincipalTrial) {
             if (!data) {
 
    const url =
-    "https://texlearn-library-worker-dev.samrambakerala.workers.dev/api/books";
+    "https://texlearn-library-worker.samrambakerala.workers.dev/api/books";
 
     const response =
         await fetch(url);

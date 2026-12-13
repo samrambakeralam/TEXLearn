@@ -112,7 +112,7 @@
  */
 
     const LIBRARY_API_URL =
-    "https://texlearn-library-worker-dev.samrambakerala.workers.dev/api/books";
+    "https://texlearn-library-worker.samrambakerala.workers.dev/api/books";
 
 
     /*
