@@ -4405,14 +4405,29 @@ saveNoteButton.addEventListener(
         );
 
     }
-    catch (error) {
+   catch (error) {
 
-        console.error(
-            "Note sync failed.",
-            error
+    const failedNote =
+        notes.find(
+            item =>
+                item.noteID === noteID
         );
 
+    if (failedNote) {
+        failedNote.syncStatus = "failed";
     }
+
+    localStorage.setItem(
+        "samramba_library_notes",
+        JSON.stringify(notes)
+    );
+
+    console.error(
+        "Note sync failed.",
+        error
+    );
+
+}
 
 }
 else {
