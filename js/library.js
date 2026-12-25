@@ -92,6 +92,9 @@
         "AKfycbzQFLeWMQAX7gbedsu859N8nEZnGoAFinj4dn1JgpX0La7GSy-2xGHK38MdjcHM2ckk/" +
         "exec";
 
+    const LIBRARY_AUTH_API_BASE =
+    "https://texlearn-library-worker-dev.samrambakerala.workers.dev";
+
 
         // ============================================================
 // SAMRAMBA LIBRARY — UNIFIED API
@@ -1065,29 +1068,26 @@ function showAndroidPurchaseNotice() {
         ).matches;
     }
 
-
 async function createLibrarySession(
     customerID,
     accessToken,
     persistentSessionToken
 ) {
-
-    const terminalAccessCodes = [
-        "ACCESS_REQUIRED",
-        "ACCESS_REVOKED",
-        "ACCESS_EXPIRED",
-        "SESSION_INVALID"
-    ];
+    const storageKey = "samramba_library_session_token";
 
     try {
-
-        let data;
+        let response;
 
         if (persistentSessionToken) {
-            data = await LibraryAPI.request(
-                "session",
+            response = await fetch(
+                LIBRARY_AUTH_API_BASE + "/api/auth/session/validate",
                 {
-                    sessionToken: persistentSessionToken
+                    method: "POST",
+                    headers: {
+                        "Authorization": "Bearer " + persistentSessionToken,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({})
                 }
             );
         } else {
@@ -1095,70 +1095,126 @@ async function createLibrarySession(
                 return null;
             }
 
-            data = await LibraryAPI.request(
-                "session",
+            response = await fetch(
+                LIBRARY_AUTH_API_BASE + "/api/auth/session",
                 {
-                    customerID: customerID,
-                    accessToken: accessToken
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        customerID: customerID,
+                        accessToken: accessToken
+                    })
                 }
             );
         }
 
-        if (
-            !data ||
-            data.success !== true ||
-            data.authenticated !== true ||
-            !data.sessionToken
-        ) {
-            const failure = {
-                success: false,
-                code: (data && data.code) || "VERIFICATION_ERROR",
-                message: (data && data.message) || "Library access could not be verified."
-            };
+        let data;
 
-            console.warn("Library authentication was not successful.", data);
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            // Clear an existing token only when the server
+            // explicitly rejects it.
+            if (
+                persistentSessionToken &&
+                (response.status === 401 || response.status === 403)
+            ) {
+                localStorage.removeItem(storageKey);
 
-            if (terminalAccessCodes.includes(failure.code)) {
-                localStorage.removeItem("samramba_library_session_token");
+                return {
+                    success: false,
+                    authenticated: false,
+                    code: "SESSION_INVALID",
+                    message: "Library session is invalid or expired."
+                };
             }
 
-            return failure;
-        }
-
-        // Persist the verified session token and customer identity.
-        localStorage.setItem(
-            "samramba_library_session_token",
-            data.sessionToken
-        );
-
-        if (data.customerID) {
-            localStorage.setItem(
-                "texlearn_customer_id",
-                data.customerID
+            throw new Error(
+                "Library API returned an invalid response."
             );
         }
 
-        return data;
+        if (
+            !response.ok ||
+            !data ||
+            data.success !== true ||
+            data.authenticated !== true
+        ) {
+            const responseMessage =
+                data && typeof data.message === "string"
+                    ? data.message
+                    : "";
 
-    } catch (error) {
+            let code = "VERIFICATION_ERROR";
 
-        const code = error.code || "VERIFICATION_ERROR";
+            if (persistentSessionToken) {
+                if (
+                    response.status === 401 ||
+                    response.status === 403
+                ) {
+                    code = "SESSION_INVALID";
+                    localStorage.removeItem(storageKey);
+                }
+            } else if (
+                responseMessage.toLowerCase().includes("expired")
+            ) {
+                code = "ACCESS_EXPIRED";
+            }
 
-        console.error("Library session request failed.", error);
+            return {
+                success: false,
+                authenticated: false,
+                code: code,
+                message: responseMessage ||
+                    "Library access could not be verified."
+            };
+        }
 
-        if (terminalAccessCodes.includes(code)) {
-            localStorage.removeItem("samramba_library_session_token");
+        // Session validation does not return a new token.
+        const verifiedSessionToken =
+            persistentSessionToken || data.sessionToken;
+
+        if (!verifiedSessionToken) {
+            throw new Error(
+                "Library session token was not returned."
+            );
+        }
+
+        localStorage.setItem(
+            storageKey,
+            verifiedSessionToken
+        );
+
+        if (data.customerID || customerID) {
+            localStorage.setItem(
+                "texlearn_customer_id",
+                data.customerID || customerID
+            );
         }
 
         return {
+            ...data,
+            sessionToken: verifiedSessionToken
+        };
+
+    } catch (error) {
+        console.error(
+            "Library session request failed.",
+            error
+        );
+
+        // Preserve stored tokens when the failure may be temporary.
+        return {
             success: false,
             authenticated: false,
-            code: code,
-            message: error.message || "Library access could not be verified."
+            code: "VERIFICATION_ERROR",
+            message: error.message ||
+                "Library access could not be verified."
         };
     }
 }
-
 
 async function loadCustomerFavourites(customerID) {
 
@@ -5660,6 +5716,13 @@ if (persistentSessionToken) {
     );
 }
 
+if (
+    librarySession &&
+    librarySession.accountType === "TRIAL"
+) {
+    params.set("accountType", "TRIAL");
+}
+
     params.set(
         "bookId",
         book.id
@@ -6450,27 +6513,53 @@ if (trialToken) {
 
     try {
 
-        librarySession =
-            await LibraryAPI.request(
-                "session",
+        const trialSessionResponse =
+            await fetch(
+                LIBRARY_AUTH_API_BASE + "/api/auth/trial-session",
                 {
-                    trialToken: trialToken
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        trialToken: trialToken
+                    }),
+                    cache: "no-store"
                 }
             );
 
+        let trialSessionData = null;
+
+        try {
+            trialSessionData =
+                await trialSessionResponse.json();
+        } catch (parseError) {
+            throw new Error(
+                "Trial authentication API returned an invalid response."
+            );
+        }
+
         if (
-            !librarySession ||
-            librarySession.success !== true ||
-            librarySession.authenticated !== true ||
-            !librarySession.sessionToken
+            !trialSessionResponse.ok ||
+            !trialSessionData ||
+            trialSessionData.success !== true ||
+            trialSessionData.authenticated !== true ||
+            !trialSessionData.sessionToken
         ) {
 
             console.error(
                 "Principal trial authentication failed.",
-                librarySession
+                {
+                    status: trialSessionResponse.status,
+                    response: trialSessionData
+                }
             );
 
             librarySession = null;
+
+        } else {
+
+            librarySession = trialSessionData;
 
         }
 
@@ -6503,7 +6592,7 @@ if (trialToken) {
 
 if (
     !trialToken &&
-    customerID &&
+    urlCustomerID &&
     accessToken
 ) {
 
