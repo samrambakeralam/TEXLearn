@@ -93,7 +93,7 @@
         "exec";
 
     const LIBRARY_AUTH_API_BASE =
-    "https://texlearn-library-worker-dev.samrambakerala.workers.dev";
+    "https://texlearn-library-worker.samrambakerala.workers.dev";
 
 
         // ============================================================
