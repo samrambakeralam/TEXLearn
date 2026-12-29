@@ -6625,7 +6625,6 @@ if (
 
 if (
     !trialToken &&
-    !urlCustomerID &&
     !accessToken &&
     !librarySession &&
     persistentSessionToken
